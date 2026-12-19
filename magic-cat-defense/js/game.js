@@ -12,7 +12,7 @@ import {
     loadSpellMlpModel,
     SpellStrokeCollector
 } from './spell_ai.js?v=4';
-import { audioManager } from './audio.js?v=4';
+import { audioManager } from './audio.js?v=5';
 import { t } from './i18n.js?v=4';
 
 export const GAME_STATES = {
@@ -141,17 +141,18 @@ export const STAGES = [
         skySplitRatio: 0.375,
         sealLength: 2,
         bossSealLength: 3,
-        targetKills: 12,
+        targetKills: 26,
         wavePlan: [
-            ['wisp', 'wisp', 'wisp'],
-            ['wisp', 'wisp', 'wisp', 'trickster'],
-            ['wisp', 'trickster', 'wisp', 'trickster', 'ward']
+            ['wisp', 'wisp', 'wisp', 'wisp', 'wisp'],
+            ['wisp', 'wisp', 'wisp', 'wisp', 'trickster', 'trickster'],
+            ['wisp', 'wisp', 'trickster', 'trickster', 'wisp', 'wisp', 'ward'],
+            ['wisp', 'trickster', 'wisp', 'trickster', 'ward', 'wisp', 'trickster', 'wisp']
         ],
-        scrollingWaves: [3, 4, 5],
-        spawnInterval: 1.0,
-        baseSpeed: 58,
-        tint: 'rgba(19, 14, 28, 0.14)',
-        bossTint: 'rgba(30, 18, 38, 0.36)',
+        scrollingWaves: [5, 6, 7, 8],
+        spawnInterval: 0.72,
+        baseSpeed: 54,
+        tint: 'rgba(19, 14, 28, 0.16)',
+        bossTint: 'rgba(30, 18, 38, 0.38)',
         bossEmberColor: '#e6b65c',
         elite: {
             type: 'WARD_WRAITH',
@@ -170,18 +171,18 @@ export const STAGES = [
         skySplitRatio: 0,
         sealLength: 3,
         bossSealLength: 3,
-        targetKills: 18,
+        targetKills: 30,
         wavePlan: [
-            ['wisp', 'wisp', 'trickster', 'trickster'],
-            ['wisp', 'trickster', 'ward', 'wisp'],
-            ['trickster', 'trickster', 'ward', 'wisp', 'wisp'],
-            ['ward', 'trickster', 'wisp', 'ward', 'trickster']
+            ['wisp', 'wisp', 'wisp', 'wisp', 'trickster', 'trickster'],
+            ['wisp', 'wisp', 'trickster', 'trickster', 'ward', 'wisp', 'trickster'],
+            ['trickster', 'trickster', 'wisp', 'wisp', 'ward', 'wisp', 'trickster', 'wisp'],
+            ['ward', 'trickster', 'wisp', 'wisp', 'ward', 'trickster', 'wisp', 'trickster', 'wisp']
         ],
-        scrollingWaves: [4, 4, 5, 5],
-        spawnInterval: 0.92,
-        baseSpeed: 66,
-        tint: 'rgba(14, 22, 38, 0.20)',
-        bossTint: 'rgba(12, 28, 44, 0.42)',
+        scrollingWaves: [6, 7, 8, 9],
+        spawnInterval: 0.68,
+        baseSpeed: 60,
+        tint: 'rgba(14, 22, 38, 0.22)',
+        bossTint: 'rgba(12, 28, 44, 0.44)',
         bossEmberColor: '#7fd8e8',
         elite: {
             type: 'PHANTOM_WEAVER',
@@ -200,18 +201,18 @@ export const STAGES = [
         skySplitRatio: 0.365,
         sealLength: 3,
         bossSealLength: 4,
-        targetKills: 20,
+        targetKills: 34,
         wavePlan: [
-            ['wisp', 'wisp', 'trickster', 'ward'],
-            ['trickster', 'wisp', 'wisp', 'trickster', 'ward'],
-            ['ward', 'wisp', 'trickster', 'ward', 'wisp'],
-            ['ward', 'trickster', 'wisp', 'wisp', 'trickster', 'ward']
+            ['wisp', 'wisp', 'trickster', 'trickster', 'wisp', 'wisp', 'ward'],
+            ['trickster', 'wisp', 'wisp', 'trickster', 'ward', 'wisp', 'trickster', 'wisp'],
+            ['ward', 'wisp', 'trickster', 'ward', 'wisp', 'trickster', 'wisp', 'wisp', 'trickster'],
+            ['ward', 'trickster', 'wisp', 'wisp', 'trickster', 'ward', 'wisp', 'wisp', 'trickster', 'ward']
         ],
-        scrollingWaves: [4, 5, 5, 6],
-        spawnInterval: 0.85,
-        baseSpeed: 72,
-        tint: 'rgba(30, 14, 22, 0.20)',
-        bossTint: 'rgba(42, 14, 22, 0.44)',
+        scrollingWaves: [7, 8, 9, 10],
+        spawnInterval: 0.62,
+        baseSpeed: 64,
+        tint: 'rgba(30, 14, 22, 0.22)',
+        bossTint: 'rgba(42, 14, 22, 0.46)',
         bossEmberColor: '#e87a6b',
         elite: {
             type: 'SOUL_WARDEN',
@@ -588,6 +589,7 @@ export class MagicCatGame {
         this.spawnTimer = 1.0;
         this.catRecoil = 0;
         this.catCastGlow = 0;
+        this.catFacingRight = true;
         this.shieldTimer = 0;
         this.shieldCooldown = 0;
         this.shieldFlash = 0;
@@ -887,38 +889,22 @@ export class MagicCatGame {
     }
 
     getCatAnchor() {
-        const walkwayY = Math.min(Math.round(this.height * 0.855) - 68, this.height - 96);
-        if (this.isScrollingLayout()) {
-            return {
-                x: Math.round(this.width * 0.22),
-                y: walkwayY
-            };
-        }
-        // Same-stage Boss arena: Cat stands on the left facing the Boss on the right
+        // Centered Magic Cat Academy arena: Cat stands at the heart of the room facing threats from all sides
         return {
-            x: Math.round(this.width * 0.20),
-            y: walkwayY
+            x: Math.round(this.width * 0.5),
+            y: Math.round(this.height * 0.58)
         };
     }
 
     getCatWandTip() {
         const { x: cx, y: cy } = this.getCatAnchor();
+        const dir = this.catFacingRight === false ? -1 : 1;
         const pose = this.catAnim?.pose || 'idle';
         if (pose === 'cast' && this.assets.catFrames?.cast) {
-            return { x: cx + 52, y: cy - 30 };
+            return { x: cx + 52 * dir, y: cy - 30 };
         }
-        if (
-            (pose === 'run' || pose === 'walk') &&
-            (this.assets.catFrames?.runSheet?.length || this.assets.catFrames?.step || this.assets.catFrames?.runA)
-        ) {
-            return { x: cx + 56, y: cy - 14 };
-        }
-        if (pose === 'stand' && this.assets.catFrames?.stand) {
-            return { x: cx + 54, y: cy + 28 };
-        }
-        // Cat always faces right in both scrolling and Boss duel layouts
         return {
-            x: cx + 48,
+            x: cx + 48 * dir,
             y: cy - 32
         };
     }
@@ -1161,7 +1147,7 @@ export class MagicCatGame {
         const matches = [];
         for (const g of this.ghosts) {
             if (g.dead) continue;
-            if (g.x > this.width + 18) continue;
+            if (g.x < -28 || g.x > this.width + 28 || g.y < -28 || g.y > this.height + 28) continue;
 
             if (g.isBoss && g.chantActive && Array.isArray(g.chantSeals)) {
                 const pendingIdx = g.chantPendingIndex ?? g.chantIndex ?? 0;
@@ -1190,6 +1176,11 @@ export class MagicCatGame {
         this._lastMatchedGesture = gestureId;
         this._lastMatchTime = now;
 
+        // Flip Cat toward the primary target hit
+        const { x: catCx } = this.getCatAnchor();
+        if (matches[0]?.enemy) {
+            this.catFacingRight = matches[0].enemy.x >= catCx;
+        }
         const wand = this.getCatWandTip();
         const gestureMeta = GESTURES[gestureId] || GESTURES.POINT;
 
@@ -1211,14 +1202,19 @@ export class MagicCatGame {
             } else {
                 target.sealPendingIndex = (target.sealPendingIndex ?? target.sealIndex ?? 0) + 1;
             }
+            const boltColor = m.isChant ? '#fb7185' : (gestureMeta.color || '#6EE7F9');
+            // Instant Magic Cat Academy energy beam on multi-hits for unmistakable visual punch
+            if (matches.length >= 2) {
+                this._spawnLightning(wand.x, wand.y, target.x, target.y, boltColor);
+            }
             this.projectiles.push({
                 x: wand.x,
                 y: wand.y,
                 target,
                 isChantHit: m.isChant,
-                color: m.isChant ? '#fb7185' : (gestureMeta.color || '#6EE7F9'),
+                color: boltColor,
                 accentColor: gestureMeta.color || '#e6b65c',
-                speed: 1480,
+                speed: 1850,
                 trail: []
             });
         }
@@ -1500,9 +1496,16 @@ export class MagicCatGame {
             }
         }
 
-        const burstColor = (g.isElite || g.isBoss)
-            ? (g.ringColor || '#d4ae62')
-            : (g.burstColor || '#94a3b8');
+        if (g.isHealer && this.hp < this.maxHp) {
+            this.hp = Math.min(this.maxHp, this.hp + 1);
+            this._addFloatingText(g.x, g.y - 34, '+1 HP', '#fb7185', 22);
+        }
+
+        const burstColor = g.isHealer
+            ? '#fb7185'
+            : (g.isElite || g.isBoss)
+                ? (g.ringColor || '#d4ae62')
+                : (g.burstColor || '#94a3b8');
         this._spawnBurst(g.x, g.y, burstColor, g.isBoss ? 40 : g.isElite ? 26 : 16, g.isBoss);
         this._addFloatingText(g.x, g.y - 16, `+${earned}`, '#d4ae62', g.isBoss ? 22 : 17);
     }
@@ -1606,40 +1609,134 @@ export class MagicCatGame {
         };
     }
 
+    // Choreographed 360° Magic Cat Academy formations: pincer, surround, cross, wave_rush
+    _getFormationSpawns(formation, count, w, h, cx, cy) {
+        const pts = [];
+        const padX = 52;
+        const minTopY = 128;
+        const maxBotY = h - 78;
+
+        if (formation === 'pincer') {
+            // Symmetrical left & right columns converging inward (classic Magic Cat Academy!)
+            const rows = Math.ceil(count / 2);
+            const spanY = Math.max(180, maxBotY - minTopY - 40);
+            for (let i = 0; i < count; i++) {
+                const isLeft = i % 2 === 0;
+                const row = Math.floor(i / 2);
+                const t = rows > 1 ? row / (rows - 1) : 0.5;
+                const y = minTopY + 20 + t * spanY;
+                const stagger = row * 28;
+                const x = isLeft ? (-padX - stagger) : (w + padX + stagger);
+                pts.push({ x, y, pairKey: row });
+            }
+        } else if (formation === 'surround') {
+            // Full 360° ring / corners + flanks converging on the center Cat
+            const angles = [
+                Math.PI, 0,                    // Left, Right
+                -Math.PI * 0.78, -Math.PI * 0.22, // Upper-left, Upper-right
+                Math.PI * 0.76, Math.PI * 0.24,   // Lower-left, Lower-right
+                -Math.PI * 0.90, -Math.PI * 0.10, // Far upper-left, Far upper-right
+                Math.PI * 0.88, Math.PI * 0.12    // Far lower-left, Far lower-right
+            ];
+            const rx = w * 0.54;
+            const ry = h * 0.44;
+            for (let i = 0; i < count; i++) {
+                const ang = angles[i % angles.length] + (Math.random() - 0.5) * 0.14;
+                const ring = Math.floor(i / angles.length) * 60;
+                const x = cx + Math.cos(ang) * (rx + ring);
+                const y = Math.max(minTopY, Math.min(maxBotY, cy + Math.sin(ang) * (ry + ring)));
+                pts.push({ x, y, pairKey: Math.floor(i / 2) });
+            }
+        } else if (formation === 'cross') {
+            // Diagonal X-formation + side flankers
+            const spots = [
+                { x: -padX, y: minTopY + 10 },
+                { x: w + padX, y: minTopY + 10 },
+                { x: -padX, y: maxBotY - 10 },
+                { x: w + padX, y: maxBotY - 10 },
+                { x: -padX - 40, y: cy },
+                { x: w + padX + 40, y: cy },
+                { x: w * 0.18, y: minTopY - 24 },
+                { x: w * 0.82, y: minTopY - 24 },
+                { x: w * 0.20, y: maxBotY + 24 },
+                { x: w * 0.80, y: maxBotY + 24 }
+            ];
+            for (let i = 0; i < count; i++) {
+                const s = spots[i % spots.length];
+                pts.push({ x: s.x, y: s.y, pairKey: Math.floor(i / 2) });
+            }
+        } else {
+            // wave_rush: staggered multi-angle ambush from left, right, upper-sides & lower-sides
+            for (let i = 0; i < count; i++) {
+                const side = i % 4;
+                const distJitter = (i * 22) % 90;
+                let x = -padX;
+                let y = cy;
+                if (side === 0) {
+                    x = -padX - distJitter;
+                    y = minTopY + Math.random() * (maxBotY - minTopY);
+                } else if (side === 1) {
+                    x = w + padX + distJitter;
+                    y = minTopY + Math.random() * (maxBotY - minTopY);
+                } else if (side === 2) {
+                    x = Math.random() < 0.5 ? w * (0.08 + Math.random() * 0.24) : w * (0.68 + Math.random() * 0.24);
+                    y = minTopY - 22 - distJitter * 0.4;
+                } else {
+                    x = Math.random() < 0.5 ? w * (0.08 + Math.random() * 0.24) : w * (0.68 + Math.random() * 0.24);
+                    y = maxBotY + 22 + distJitter * 0.4;
+                }
+                pts.push({ x, y, pairKey: Math.floor(i / 2) });
+            }
+        }
+        return pts;
+    }
+
     _spawnScrollingWave() {
         const stage = this.getCurrentStage();
         const remaining = stage.targetKills - this.stageSpawned;
         if (remaining <= 0) return;
 
         const plan = stage.wavePlan || [];
-        const waveTypes = plan[this.stageWaveIndex] || ['wisp', 'wisp', 'trickster'];
+        const waveIdx = this.stageWaveIndex;
+        const waveTypes = plan[waveIdx] || ['wisp', 'wisp', 'wisp', 'wisp', 'trickster'];
         const waveSize = Math.min(remaining, waveTypes.length);
-        const isFirstWaveStage1 = stage.id === 1 && this.stageWaveIndex === 0;
         this.stageWaveIndex = Math.min(this.stageTotalWaves, this.stageWaveIndex + 1);
 
-        const { y: catY } = this.getCatAnchor();
-        const laneOffsets = [-74, -20, 14, -108, -48, 22];
+        const { x: cx, y: cy } = this.getCatAnchor();
+        const formations = ['pincer', 'surround', 'cross', 'wave_rush'];
+        const formation = formations[waveIdx % formations.length];
+        const spawns = this._getFormationSpawns(formation, waveSize, this.width, this.height, cx, cy);
 
-        // On Stage 1 Wave 1, share one leading gesture across the first 2 wisps to teach multi-hit chains!
-        const sharedFirstGesture = isFirstWaveStage1
-            ? GESTURE_IDS[Math.floor(Math.random() * GESTURE_IDS.length)]
-            : null;
+        // Assign shared leading gestures to symmetrical pairs for satisfying multi-hit chains!
+        const pairGestures = new Map();
+        const allowHealer = this.hp < this.maxHp && waveIdx >= 1 && Math.random() < 0.35;
+        const healerIndex = allowHealer ? Math.floor(Math.random() * waveSize) : -1;
 
         for (let i = 0; i < waveSize; i++) {
             this.stageSpawned++;
             const archetypeId = waveTypes[i] || 'wisp';
             const variant = this._pickRandomGhostVariant(archetypeId);
             const meta = variant.meta;
-            const baseSpeed = stage.baseSpeed * (0.95 + Math.random() * 0.1) * meta.speedMult;
-            const yOffset = laneOffsets[i % laneOffsets.length] + (Math.random() - 0.5) * 8;
-            const forcedFirst = (sharedFirstGesture && i < 2) ? sharedFirstGesture : null;
-            const seals = this._generateSealList(meta.sealCount, forcedFirst);
+            const spawn = spawns[i];
+            const isHealer = i === healerIndex;
+
+            if (!pairGestures.has(spawn.pairKey)) {
+                pairGestures.set(
+                    spawn.pairKey,
+                    GESTURE_IDS[Math.floor(Math.random() * GESTURE_IDS.length)]
+                );
+            }
+            const forcedFirst = pairGestures.get(spawn.pairKey);
+            const sealCount = isHealer ? 2 : meta.sealCount;
+            const seals = this._generateSealList(sealCount, forcedFirst);
+            const baseSpeed = stage.baseSpeed * (0.94 + Math.random() * 0.12) * meta.speedMult;
 
             this.ghosts.push({
-                x: this.width + 48 + i * 74 + (Math.random() - 0.5) * 14,
-                y: catY + yOffset,
-                walkwayY: catY + yOffset,
-                archetypeId: meta.id,
+                x: spawn.x,
+                y: spawn.y,
+                walkwayY: spawn.y,
+                archetypeId: isHealer ? 'healer' : meta.id,
+                isHealer,
                 radius: meta.radius,
                 speed: baseSpeed,
                 baseSpeed,
@@ -1654,16 +1751,16 @@ export class MagicCatGame {
                 weaveAmp: meta.weaveAmp || 0,
                 weaveSpeed: meta.weaveSpeed || 0,
                 ultGain: meta.ultGain || 10,
-                points: meta.points || 100,
-                glowColor: meta.auraColor,
-                burstColor: meta.burstColor,
+                points: isHealer ? 220 : (meta.points || 100),
+                glowColor: isHealer ? 'rgba(251, 113, 133, 0.5)' : meta.auraColor,
+                burstColor: isHealer ? '#fb7185' : meta.burstColor,
                 seals,
                 sealIndex: 0,
                 sealPendingIndex: 0,
                 hitFlash: 0,
                 hitSquash: 0,
-                hp: meta.sealCount,
-                maxHp: meta.sealCount,
+                hp: sealCount,
+                maxHp: sealCount,
                 incomingDamage: 0,
                 bobPhase: Math.random() * Math.PI * 2,
                 dead: false
@@ -1674,7 +1771,7 @@ export class MagicCatGame {
         const waveLabel = isFinalWave
             ? `Final Wave ${this.stageWaveIndex} / ${this.stageTotalWaves}`
             : `Wave ${this.stageWaveIndex} / ${this.stageTotalWaves}`;
-        this._addFloatingText(this.width / 2, this.height * 0.24, waveLabel, isFinalWave ? '#e6b65c' : '#7fd8e8', 20);
+        this._addFloatingText(this.width / 2, this.height * 0.20, waveLabel, isFinalWave ? '#e6b65c' : '#7fd8e8', 20);
         this._emitHud();
     }
 
@@ -1685,10 +1782,10 @@ export class MagicCatGame {
         const bossSeals = this._generateSealList(stage.bossSealLength || 3);
 
         const bossEntity = {
-            x: Math.round(this.width * 0.76),
-            y: Math.round(this.height * 0.50),
-            homeX: Math.round(this.width * 0.76),
-            homeY: Math.round(this.height * 0.50),
+            x: Math.round(this.width * 0.5),
+            y: Math.max(175, Math.round(this.height * 0.25)),
+            homeX: Math.round(this.width * 0.5),
+            homeY: Math.max(175, Math.round(this.height * 0.25)),
             radius: eCfg.radius,
             speed: bossSpeed,
             baseSpeed: bossSpeed,
@@ -1746,9 +1843,10 @@ export class MagicCatGame {
     _spawnEscortMinions(warden) {
         const { y: catY } = this.getCatAnchor();
         const stage = this.getCurrentStage();
-        for (const offsetY of [-72, 22]) {
-            const mx = Math.max(this.width * 0.56, Math.min(this.width - 70, warden.x - 95));
-            const my = Math.max(120, Math.min(catY + 30, warden.y + offsetY));
+        // Summon flanking wisps from BOTH left and right sides
+        for (const side of [-1, 1]) {
+            const mx = side < 0 ? 72 : this.width - 72;
+            const my = Math.max(150, Math.min(this.height - 96, catY + (Math.random() - 0.5) * 140));
             const variant = this._pickRandomGhostVariant('wisp');
             const meta = variant.meta;
             this._spawnBurst(mx, my, '#e87a6b', 12, false);
@@ -1758,8 +1856,8 @@ export class MagicCatGame {
                 walkwayY: my,
                 archetypeId: 'wisp',
                 radius: meta.radius,
-                speed: stage.baseSpeed * 1.15 * meta.speedMult,
-                baseSpeed: stage.baseSpeed * 1.15 * meta.speedMult,
+                speed: stage.baseSpeed * 1.12 * meta.speedMult,
+                baseSpeed: stage.baseSpeed * 1.12 * meta.speedMult,
                 speedBoostTimer: 0,
                 isElite: false,
                 isBoss: false,
@@ -2014,33 +2112,27 @@ export class MagicCatGame {
                 g.speed = g.baseSpeed;
             }
 
-            if (this.stagePhase === STAGE_PHASES.SCROLLING_STAGE) {
-                // Horizontal advance toward the cat, with optional vertical sine-wave weaving for Tricksters
-                g.x -= g.speed * worldDt;
-                const weaveOffset = g.weaveAmp
-                    ? Math.sin(this.worldTime * (g.weaveSpeed || 2.6) + g.bobPhase) * g.weaveAmp
-                    : 0;
-                const desiredY = g.x < cx + 220 ? cy : ((g.walkwayY ?? cy) + weaveOffset);
-                g.y += (desiredY - g.y) * Math.min(1, worldDt * 3.0);
-            } else if (g.isBoss) {
-                // Same-stage Boss arena: hovers smoothly on the RIGHT side facing the cat
-                g.hoverPhase = (g.hoverPhase || 0) + worldDt * (g.animState === 'windup' || g.animState === 'chant' ? 0.35 : 1.0);
-                const anchorX = g.homeX ?? Math.round(this.width * 0.76);
-                const anchorY = g.homeY ?? Math.round(this.height * 0.50);
-                const targetX = anchorX + Math.sin(g.hoverPhase * 0.75) * 34;
-                const targetY = Math.max(150, Math.min(this.height - 170, anchorY + Math.sin(g.hoverPhase * 1.35) * 26));
-                const followBlend = 1 - Math.exp(-3.4 * worldDt);
+            if (g.isBoss) {
+                // Boss orbits gracefully in the upper arc above the centered Cat
+                g.hoverPhase = (g.hoverPhase || 0) + worldDt * (g.animState === 'windup' || g.animState === 'chant' ? 0.35 : 0.85);
+                const swayX = Math.min(260, this.width * 0.28);
+                const targetX = this.width * 0.5 + Math.sin(g.hoverPhase * 0.9) * swayX;
+                const targetY = Math.max(175, Math.round(this.height * 0.25)) + Math.sin(g.hoverPhase * 1.6) * 18;
+                const followBlend = 1 - Math.exp(-3.2 * worldDt);
                 g.x += (targetX - g.x) * followBlend;
                 g.y += (targetY - g.y) * followBlend;
             } else {
-                // Boss-summoned wisp minions advance from the right toward the cat
+                // All 360° ghosts converge smoothly toward the centered Cat (with perpendicular weave for Tricksters)
                 const dx = cx - g.x;
                 const dy = cy - g.y;
-                const d = Math.hypot(dx, dy);
-                if (d > 1) {
-                    g.x += (dx / d) * g.speed * worldDt;
-                    g.y += (dy / d) * g.speed * worldDt;
-                }
+                const d = Math.hypot(dx, dy) || 1;
+                const nx = dx / d;
+                const ny = dy / d;
+                const weaveVel = g.weaveAmp
+                    ? Math.cos(this.worldTime * (g.weaveSpeed || 2.6) + g.bobPhase) * g.weaveAmp * 1.4
+                    : 0;
+                g.x += (nx * g.speed - ny * weaveVel) * worldDt;
+                g.y += (ny * g.speed + nx * weaveVel) * worldDt;
             }
 
             const d = Math.hypot(cx - g.x, cy - g.y);
@@ -2652,69 +2744,36 @@ export class MagicCatGame {
             this.assets.scrollingBg ||
             this.assets.bossBg;
         if (img) {
+            // Centered full-bleed arena background with gentle breathing sway (Magic Cat Academy feel)
             const imgRatio = img.width / img.height;
-            const bgH = h;
-            const bgW = Math.max(w, Math.round(bgH * imgRatio));
-            const skySplitRatio = stage.skySplitRatio ?? 0.36;
-            const skySplitY = skySplitRatio > 0 ? Math.round(h * skySplitRatio) : 0;
-
-            // 真正單向無縫拼貼（不鏡像），保留建築長廊的自然前進節奏
-            const drawSeamlessTiles = (scrollOffset, clipY, clipH) => {
-                ctx.save();
-                ctx.beginPath();
-                ctx.rect(0, clipY, w, clipH);
-                ctx.clip();
-
-                const subX = ((scrollOffset % bgW) + bgW) % bgW;
-                const tilesNeeded = Math.ceil(w / bgW) + 2;
-
-                for (let i = -1; i < tilesNeeded; i++) {
-                    const drawX = Math.floor(i * bgW - subX);
-                    ctx.drawImage(img, drawX, 0, bgW + 1, bgH);
-                }
-                ctx.restore();
-            };
-
-            if (skySplitY > 0) {
-                // 1. 遠景月夜星空與遠山尖塔層（0.25x 視差）
-                drawSeamlessTiles(this.scrollX * 0.25, 0, skySplitY + 10);
-
-                // 2. 前景石廊走道層（1.0x 推進捲動）
-                drawSeamlessTiles(this.scrollX, skySplitY, h - skySplitY);
-
-                // 遠景與屋簷交界柔和月霧過渡
-                const horizonMist = ctx.createLinearGradient(0, skySplitY - 18, 0, skySplitY + 22);
-                horizonMist.addColorStop(0, 'rgba(13, 18, 36, 0)');
-                horizonMist.addColorStop(0.5, 'rgba(13, 18, 36, 0.22)');
-                horizonMist.addColorStop(1, 'rgba(13, 18, 36, 0)');
-                ctx.fillStyle = horizonMist;
-                ctx.fillRect(0, skySplitY - 18, w, 40);
-
-                // 遠景星空微光點綴（0.16x 視差）
-                for (const s of this.stars) {
-                    if (s.y > skySplitRatio - 0.02) continue;
-                    const sx = (((s.x * w - this.scrollX * 0.16) % w) + w) % w;
-                    const sy = s.y * h;
-                    const alpha = 0.22 + 0.45 * (0.5 + 0.5 * Math.sin(this.worldTime * s.speed + s.phase));
-                    ctx.fillStyle = `rgba(243, 239, 230, ${alpha.toFixed(2)})`;
-                    ctx.beginPath();
-                    ctx.arc(sx, sy, s.r * 0.85, 0, Math.PI * 2);
-                    ctx.fill();
-                }
+            const canvasRatio = w / h;
+            let drawW = w;
+            let drawH = h;
+            let ox = 0;
+            let oy = 0;
+            const zoom = 1.03;
+            if (canvasRatio > imgRatio) {
+                drawW = w * zoom;
+                drawH = drawW / imgRatio;
             } else {
-                // 室內長廊（如禁書檔案館）：石柱自拱頂延伸至地板，整面 1.0x 連貫捲動不截斷
-                drawSeamlessTiles(this.scrollX, 0, h);
+                drawH = h * zoom;
+                drawW = drawH * imgRatio;
             }
+            const swayX = Math.sin(this.worldTime * 0.28) * 10;
+            const swayY = Math.cos(this.worldTime * 0.22) * 5;
+            ox = (w - drawW) / 2 + swayX;
+            oy = (h - drawH) / 2 + swayY;
+            ctx.drawImage(img, ox, oy, drawW, drawH);
 
-            // 動態漂浮燭火光點與魔法星塵（0.55x 中景視差，營造活絡氣氛且不干擾戰鬥辨識）
+            // Soft floating candle & starlight motes
             for (let i = 0; i < this.stars.length; i += 3) {
                 const s = this.stars[i];
-                const sx = (((s.x * w * 1.4 - this.scrollX * 0.55) % w) + w) % w;
-                const sy = (0.14 + s.y * 0.66) * h + Math.sin(this.worldTime * (1.2 + s.speed * 0.4) + s.phase) * 7;
-                const pulse = 0.5 + 0.5 * Math.sin(this.worldTime * (2.0 + s.speed) + s.phase);
+                const sx = s.x * w + Math.sin(this.worldTime * (0.6 + s.speed * 0.3) + s.phase) * 14;
+                const sy = (0.12 + s.y * 0.72) * h + Math.cos(this.worldTime * (0.9 + s.speed * 0.35) + s.phase) * 8;
+                const pulse = 0.5 + 0.5 * Math.sin(this.worldTime * (1.8 + s.speed) + s.phase);
                 const isWarmCandle = i % 2 === 0;
-                const alpha = (isWarmCandle ? 0.18 : 0.14) + pulse * 0.28;
-                const radius = (isWarmCandle ? 2.2 : 1.6) + pulse * 1.1;
+                const alpha = (isWarmCandle ? 0.16 : 0.12) + pulse * 0.24;
+                const radius = (isWarmCandle ? 2.1 : 1.5) + pulse * 1.0;
                 ctx.fillStyle = isWarmCandle
                     ? `rgba(255, 224, 150, ${alpha.toFixed(2)})`
                     : `rgba(147, 226, 255, ${alpha.toFixed(2)})`;
@@ -2723,18 +2782,18 @@ export class MagicCatGame {
                 ctx.fill();
             }
 
-            // 中景柔和壓暗層 + 關卡微調色調 + 星夜暗角（確保亮色幽靈與符咒一眼清晰）
-            ctx.fillStyle = 'rgba(11, 15, 29, 0.20)';
+            // Gentle stage dim + warm twilight vignette so bright floating seals & ghosts pop unmistakably
+            ctx.fillStyle = 'rgba(14, 12, 24, 0.22)';
             ctx.fillRect(0, 0, w, h);
 
             if (stage.tint) {
                 ctx.fillStyle = stage.tint;
                 ctx.fillRect(0, 0, w, h);
             }
-            const scrim = ctx.createRadialGradient(cx, cy * 1.05, Math.min(w, h) * 0.18, cx, cy, Math.max(w, h) * 0.78);
-            scrim.addColorStop(0, 'rgba(11, 15, 29, 0.02)');
-            scrim.addColorStop(0.62, 'rgba(11, 15, 29, 0.20)');
-            scrim.addColorStop(1, 'rgba(8, 11, 22, 0.48)');
+            const scrim = ctx.createRadialGradient(cx, cy, Math.min(w, h) * 0.18, cx, cy, Math.max(w, h) * 0.78);
+            scrim.addColorStop(0, 'rgba(14, 12, 24, 0.02)');
+            scrim.addColorStop(0.62, 'rgba(14, 12, 24, 0.22)');
+            scrim.addColorStop(1, 'rgba(10, 8, 18, 0.52)');
             ctx.fillStyle = scrim;
             ctx.fillRect(0, 0, w, h);
             return;
@@ -2902,54 +2961,18 @@ export class MagicCatGame {
         if (isCasting && cf.cast) {
             nextPose = 'cast';
             nextFrame = cf.cast;
-            nextFlip = false;
+            nextFlip = this.catFacingRight === false;
             nextBlendDur = 0;
-        } else if (isScrolling) {
-            if (walkFactor > 0.08 && hasRunSheet) {
-                // Crisp 4-frame Row 0 run cycle (zero cross-fade ghosting)
-                const idx = Math.floor(this.walkCycle * runSheetFps) % cf.runSheet.length;
-                nextPose = walkFactor > 0.35 ? 'run' : 'walk';
-                nextFrame = cf.runSheet[idx];
-                nextFlip = false;
-                nextBlendDur = 0;
-            } else if (walkFactor > 0.35) {
-                // Fallback：舊版 6 格跑步幀
-                const fullSixCycle = [cf.passA, cf.contactB, cf.runA, cf.passB, cf.strideB, cf.step].filter(Boolean);
-                const runCycle = fullSixCycle.length >= 6
-                    ? fullSixCycle
-                    : [cf.stand, cf.step, cf.runA, cf.step].filter(Boolean);
-                if (runCycle.length > 0) {
-                    const fps = fullSixCycle.length >= 6 ? 10.5 : 9.2;
-                    const idx = Math.floor(this.walkCycle * fps) % runCycle.length;
-                    nextPose = 'run';
-                    nextFrame = runCycle[idx];
-                    nextFlip = false;
-                    nextBlendDur = 0;
-                }
-            } else if (walkFactor > 0.08) {
-                const walkCycleFrames = [cf.stand, cf.passA || cf.step, cf.step].filter(Boolean);
-                if (walkCycleFrames.length > 0) {
-                    const idx = Math.floor(this.walkCycle * 6.5) % walkCycleFrames.length;
-                    nextPose = 'walk';
-                    nextFrame = walkCycleFrames[idx];
-                    nextFlip = false;
-                    nextBlendDur = 0;
-                }
-            } else if (cf.stand) {
-                nextPose = 'stand';
-                nextFrame = cf.stand;
-                nextFlip = false;
-                nextBlendDur = 0;
-            }
         } else if (baseCat) {
             nextPose = 'idle';
             nextFrame = baseCat;
-            nextFlip = false;
+            // Base cat.png faces left, so flip when facing right
+            nextFlip = this.catFacingRight !== false;
             nextBlendDur = 0;
         } else if (cf.stand) {
             nextPose = 'stand';
             nextFrame = cf.stand;
-            nextFlip = false;
+            nextFlip = this.catFacingRight === false;
             nextBlendDur = 0;
         }
 
@@ -3041,9 +3064,14 @@ export class MagicCatGame {
         const anim = this.catAnim;
         const activeFrame = anim?.currentFrame || this.assets.cat;
         if (activeFrame) {
-            const size = 164;
-            // Crisp frame switch with zero cross-fade ghosting and no cheap uniform halo
+            const size = 160;
+            const flipX = Boolean(anim?.currentFlip);
+            ctx.save();
+            if (flipX) {
+                ctx.scale(-1, 1);
+            }
             ctx.drawImage(activeFrame, -size / 2, -size / 2, size, size);
+            ctx.restore();
             ctx.restore();
             return;
         }
@@ -3261,9 +3289,9 @@ export class MagicCatGame {
             ctx.restore();
         }
 
-        const drawSpriteWithFlash = (img, size, sx = 1, sy = 1, offsetX = 0, offsetY = 0, tilt = 0) => {
+        const drawSpriteWithFlash = (img, size, sx = 1, sy = 1, offsetX = 0, offsetY = 0, tilt = 0, flipX = false) => {
             const sq = g.hitSquash || 0;
-            const finalSx = sx * (1 + sq * 0.16);
+            const finalSx = sx * (1 + sq * 0.16) * (flipX ? -1 : 1);
             const finalSy = sy * (1 - sq * 0.14);
 
             ctx.save();
@@ -3341,13 +3369,26 @@ export class MagicCatGame {
                 }
             }
 
-            drawSpriteWithFlash(bossSprite, baseSize, sx, sy, offsetX, offsetY, tilt);
+            drawSpriteWithFlash(bossSprite, baseSize, sx, sy, offsetX, offsetY, tilt, g.x < this.width * 0.5);
         } else if (this.assets.ghost || this.assets.ghostVariants?.some(Boolean)) {
             const ghostSprite = (g.variantIndex != null && this.assets.ghostVariants?.[g.variantIndex])
                 || this.assets.ghost
                 || this.assets.ghostVariants.find(Boolean);
             const size = g.spriteSize || 98;
-            drawSpriteWithFlash(ghostSprite, size, 1, 1, 0, 0, 0);
+            // Rare Healing Wisp soft pink heart aura
+            if (g.isHealer) {
+                const auraR = size * 0.62 + Math.sin(this.realTime * 6) * 4;
+                const hg = ctx.createRadialGradient(0, 0, 8, 0, 0, auraR);
+                hg.addColorStop(0, 'rgba(251, 113, 133, 0.42)');
+                hg.addColorStop(1, 'rgba(251, 113, 133, 0)');
+                ctx.fillStyle = hg;
+                ctx.beginPath();
+                ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            // Flip left-side ghosts horizontally so every ghost faces inward toward the center Cat
+            const faceRight = g.x < this.width * 0.5;
+            drawSpriteWithFlash(ghostSprite, size, 1, 1, 0, 0, 0, faceRight);
         } else {
             // 向量幽靈 Fallback
             const r = g.radius;
@@ -3424,7 +3465,7 @@ export class MagicCatGame {
             }
         }
 
-        // Head-mounted multi-hit gesture seals on EVERY enemy & Boss (classic Magic Cat Academy feel!)
+        // Magic Cat Academy–style bold, color-coded, frameless floating gesture seals above EVERY enemy!
         if (this.state === GAME_STATES.PLAYING) {
             const activeSeals = (g.isBoss && g.chantActive && g.chantSeals?.length)
                 ? g.chantSeals
@@ -3436,48 +3477,29 @@ export class MagicCatGame {
 
             if (Array.isArray(activeSeals) && activeSeals.length > 0 && activeIdx < activeSeals.length) {
                 const remainingCount = activeSeals.length - activeIdx;
-                const gap = 30;
-                const pillW = remainingCount * gap + 18;
-                const pillH = 30;
-                const indicatorY = g.isBoss ? -g.radius - 42 : -g.radius - 26;
+                const gap = 28;
+                const indicatorY = g.isBoss ? -g.radius - 42 : -g.radius - 22;
+                const firstX = -((remainingCount - 1) * gap) / 2;
 
                 ctx.save();
-                ctx.fillStyle = isChant ? 'rgba(66, 18, 28, 0.88)' : 'rgba(22, 16, 32, 0.84)';
-                ctx.strokeStyle = isChant ? '#fb7185' : 'rgba(230, 182, 92, 0.58)';
-                ctx.lineWidth = isChant ? 1.8 : 1.2;
-                ctx.beginPath();
-                ctx.roundRect(-pillW / 2, indicatorY - pillH / 2, pillW, pillH, 15);
-                ctx.fill();
-                ctx.stroke();
-
-                const firstX = -((remainingCount - 1) * gap) / 2;
                 for (let k = 0; k < remainingCount; k++) {
                     const sealId = activeSeals[activeIdx + k];
                     const meta = GESTURES[sealId] || GESTURES.POINT;
                     const sx = firstX + k * gap;
                     const isLead = k === 0;
-                    const r = isLead ? 12 : 9.5;
+                    const pulse = isLead ? (1 + Math.sin(this.realTime * 8) * 0.08) : 1;
+                    const symSize = (isLead ? 13 : 9.5) * pulse;
+                    const strokeColor = isChant ? '#fb7185' : (meta.color || '#fde047');
 
                     ctx.save();
-                    if (isLead) {
-                        const pulse = 1 + Math.sin(this.realTime * 8) * 0.06;
-                        ctx.fillStyle = isChant ? 'rgba(251, 113, 133, 0.28)' : 'rgba(230, 182, 92, 0.18)';
-                        ctx.strokeStyle = isChant ? '#fb7185' : meta.color;
-                        ctx.lineWidth = 1.8;
-                        ctx.beginPath();
-                        ctx.arc(sx, indicatorY, r * pulse, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.stroke();
-                    }
-                    ctx.globalAlpha = isLead ? 1 : 0.65;
-                    this._drawGestureSymbol(
-                        ctx,
-                        sealId,
-                        sx,
-                        indicatorY,
-                        isLead ? 8.2 : 6.4,
-                        isLead ? '#fffaf0' : '#e6d8bd'
-                    );
+                    ctx.globalAlpha = isLead ? 1 : 0.78;
+                    // Bold dark outline underneath for instant readability against any background (no heavy pill box!)
+                    ctx.shadowColor = 'rgba(10, 8, 18, 0.92)';
+                    ctx.shadowBlur = 7;
+                    this._drawGestureSymbol(ctx, sealId, sx, indicatorY, symSize + 1.4, 'rgba(12, 9, 20, 0.92)', true);
+                    ctx.shadowColor = strokeColor;
+                    ctx.shadowBlur = isLead ? 8 : 3;
+                    this._drawGestureSymbol(ctx, sealId, sx, indicatorY, symSize, strokeColor, false);
                     ctx.restore();
                 }
                 ctx.restore();
@@ -3487,67 +3509,88 @@ export class MagicCatGame {
         ctx.restore();
     }
 
-    // 繪製「雙細線繪本符文結印列」(Double-Hairline Magical Rune Bar)
-    // BOSS_STAGE 位於中央魔法貓腳下；SCROLLING_STAGE 停靠於左中石道魔法貓腳下，永不遮擋右側來襲敵人
-    // Minimal storybook status bar below the cat (last gesture badge + Boss Parry Shield cooldown)
+    // Icon-only status badge under the cat (ZERO English text!)
     _renderSpellSealBar(ctx, cx, cy) {
-        const baseX = Math.max(110, cx);
-        const baseY = Math.min(this.height - 34, cy + 96);
+        const baseY = Math.min(this.height - 34, cy + 88);
 
         ctx.save();
-        // Compact recent-gesture confirmation pill
+        // Compact circular gesture echo icon only (pulses briefly when a sign is performed)
         if (this.lastDetectedGesture && this.lastDetectedGestureTimer > 0) {
             const meta = GESTURES[this.lastDetectedGesture] || GESTURES.POINT;
             const alpha = Math.min(1, this.lastDetectedGestureTimer * 2.2);
+            const pop = 1 + Math.max(0, (this.lastDetectedGestureTimer - 0.65) * 0.9);
             ctx.save();
             ctx.globalAlpha = alpha;
-            ctx.fillStyle = 'rgba(22, 16, 32, 0.80)';
+            ctx.translate(cx, baseY);
+            ctx.scale(pop, pop);
+            ctx.fillStyle = 'rgba(20, 14, 30, 0.72)';
             ctx.strokeStyle = meta.color;
-            ctx.lineWidth = 1.4;
+            ctx.lineWidth = 2.2;
             ctx.beginPath();
-            ctx.roundRect(baseX - 64, baseY - 16, 128, 32, 16);
+            ctx.arc(0, 0, 19, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
-
-            this._drawGestureSymbol(ctx, this.lastDetectedGesture, baseX - 38, baseY, 8.5, '#fffaf0');
-            ctx.font = '600 12px "Instrument Sans", sans-serif';
-            ctx.fillStyle = '#f6ecd7';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(meta.label, baseX - 20, baseY + 0.5);
+            this._drawGestureSymbol(ctx, this.lastDetectedGesture, 0, 0, 11.5, meta.color, false);
             ctx.restore();
         }
 
-        // Boss stage: clean cooldown-based Parry Shield indicator
+        // Boss stage: pure visual Parry Shield icon + circular cooldown arc (no English words!)
         if (this.stagePhase === STAGE_PHASES.BOSS_STAGE) {
-            const shieldY = Math.min(this.height - 14, baseY + 30);
-            ctx.font = '600 12px "Instrument Sans", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            if (this.shieldTimer > 0) {
-                ctx.fillStyle = '#7fd8e8';
-                ctx.fillText(`Parry Shield Active (${this.shieldTimer.toFixed(1)}s)`, baseX, shieldY);
-            } else if (this.shieldCooldown > 0) {
-                ctx.fillStyle = 'rgba(230, 216, 189, 0.65)';
-                ctx.fillText(`Shield Recharging (${this.shieldCooldown.toFixed(1)}s)`, baseX, shieldY);
-            } else {
-                const hasIncoming = this.bossProjectiles.some((o) => !o.reflected) || this.boss?.animState === 'windup';
-                ctx.fillStyle = hasIncoming ? '#fde047' : 'rgba(246, 236, 215, 0.85)';
-                ctx.fillText('Both Fists / Space · Parry Shield Ready', baseX, shieldY);
-            }
+            const sx = cx + (this.lastDetectedGesture && this.lastDetectedGestureTimer > 0 ? 50 : 0);
+            const sy = baseY;
+            const r = 17;
+            const isActive = this.shieldTimer > 0;
+            const isCooling = !isActive && this.shieldCooldown > 0;
+            const progress = isActive
+                ? Math.max(0, Math.min(1, this.shieldTimer / BOSS_SHIELD_DURATION))
+                : isCooling
+                    ? Math.max(0, Math.min(1, 1 - this.shieldCooldown / BOSS_SHIELD_COOLDOWN))
+                    : 1;
+
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.fillStyle = isActive
+                ? 'rgba(56, 189, 248, 0.28)'
+                : 'rgba(20, 14, 30, 0.70)';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cooldown / active arc
+            ctx.strokeStyle = isActive ? '#7fd8e8' : (isCooling ? '#e6b65c' : '#7fd8e8');
+            ctx.lineWidth = 2.6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+            ctx.stroke();
+
+            // Simple crisp shield glyph
+            ctx.globalAlpha = isCooling ? 0.45 : 1;
+            ctx.strokeStyle = isActive ? '#fffaf0' : '#7fd8e8';
+            ctx.lineWidth = 1.9;
+            ctx.beginPath();
+            ctx.moveTo(0, -7);
+            ctx.lineTo(6.5, -4);
+            ctx.lineTo(6.5, 1.5);
+            ctx.quadraticCurveTo(6.5, 6, 0, 8.5);
+            ctx.quadraticCurveTo(-6.5, 6, -6.5, 1.5);
+            ctx.lineTo(-6.5, -4);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.restore();
         }
 
         ctx.restore();
     }
 
-    _drawGestureSymbol(ctx, gestureId, cx, cy, size, color) {
+    _drawGestureSymbol(ctx, gestureId, cx, cy, size, color, isOutline = false) {
         ctx.save();
         ctx.translate(cx, cy);
         const s = size / 12;
         ctx.scale(s, s);
         ctx.strokeStyle = color;
         ctx.fillStyle = color;
-        ctx.lineWidth = 1.85;
+        ctx.lineWidth = isOutline ? 4.4 : 2.55;
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 

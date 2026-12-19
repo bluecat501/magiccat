@@ -8,9 +8,9 @@
 const AUDIO_BASE_PATH = './assets/audio/';
 
 const BGM_TRACKS = {
-    home: { file: 'bgm_home.mp3', gain: 0.62 },
-    stage: { file: 'bgm_stage.mp3', gain: 0.56 },
-    boss: { file: 'bgm_boss.mp3', gain: 0.60 }
+    home: { file: 'bgm_home.mp3', gain: 0.36 },
+    stage: { file: 'bgm_stage.mp3', gain: 0.34 },
+    boss: { file: 'bgm_boss.mp3', gain: 0.38 }
 };
 
 const SFX_FILES = {
@@ -54,8 +54,9 @@ class AudioManager {
         this._bgmTrackGains = {};
         this._activeBgmKey = null;
 
-        // Web Audio AudioBuffer 快取（零延遲複音播放 SFX）
+        // Web Audio AudioBuffer 快取（零延遲複音播放 SFX）+ RMS 自動響度正規化增益
         this._sfxBuffers = new Map();
+        this._sfxNormGains = new Map();
         this._sfxLoading = new Map();
         this._preloaded = false;
 
@@ -129,6 +130,33 @@ class AudioManager {
         });
     }
 
+    // Compute RMS normalization gain so every MP3 SFX sits at a uniform perceived loudness
+    _computeNormGain(audioBuffer, targetRms = 0.22) {
+        try {
+            if (!audioBuffer || audioBuffer.numberOfChannels <= 0 || audioBuffer.length <= 0) {
+                return 1.0;
+            }
+            const channels = audioBuffer.numberOfChannels;
+            const len = audioBuffer.length;
+            const step = Math.max(1, Math.floor(len / 48000));
+            let sumSq = 0;
+            let count = 0;
+            for (let ch = 0; ch < channels; ch++) {
+                const data = audioBuffer.getChannelData(ch);
+                for (let i = 0; i < len; i += step) {
+                    const s = data[i];
+                    sumSq += s * s;
+                    count++;
+                }
+            }
+            const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+            if (!Number.isFinite(rms) || rms <= 1e-4) return 1.0;
+            return Math.max(0.25, Math.min(1.6, targetRms / rms));
+        } catch {
+            return 1.0;
+        }
+    }
+
     _loadSfxBuffer(key) {
         if (this._sfxBuffers.has(key)) {
             return Promise.resolve(this._sfxBuffers.get(key));
@@ -150,6 +178,7 @@ class AudioManager {
             .then((arrBuf) => this.audioCtx.decodeAudioData(arrBuf))
             .then((audioBuf) => {
                 this._sfxBuffers.set(key, audioBuf);
+                this._sfxNormGains.set(key, this._computeNormGain(audioBuf, 0.22));
                 this._sfxLoading.delete(key);
                 return audioBuf;
             })
@@ -274,7 +303,9 @@ class AudioManager {
             );
 
             const gain = this.audioCtx.createGain();
-            gain.gain.setValueAtTime(Math.max(0, Math.min(1.5, volume)), this.audioCtx.currentTime);
+            const normGain = this._sfxNormGains.get(key) ?? 1.0;
+            const finalGain = Math.max(0, Math.min(1.4, volume * normGain));
+            gain.gain.setValueAtTime(finalGain, this.audioCtx.currentTime);
 
             src.connect(gain);
             gain.connect(this.sfxGain || this.masterGain || this.audioCtx.destination);
@@ -396,12 +427,12 @@ class AudioManager {
 
     // Boss 登場轉場音效（魔之鐘塔喪鐘）
     playBossIntroSFX() {
-        this._playSfx('bossIntro', { volume: 0.92, playbackRate: 1.0 });
+        this._playSfx('bossIntro', { volume: 0.86, playbackRate: 1.0 });
     }
 
     // Boss 擊敗音效（神聖淨化之光）
     playBossDefeatSFX() {
-        this._playSfx('bossDefeat', { volume: 0.95, playbackRate: 1.0 });
+        this._playSfx('bossDefeat', { volume: 0.88, playbackRate: 1.0 });
     }
 
     // 普攻魔法彈發射音效（清脆魔力光彈，隨連擊數微升音高，無風聲雜訊）
@@ -423,7 +454,7 @@ class AudioManager {
         boltOsc.frequency.exponentialRampToValueAtTime(520 * pitchMult, now + 0.16);
 
         boltGain.gain.setValueAtTime(0.0001, now);
-        boltGain.gain.linearRampToValueAtTime(0.15, now + 0.01);
+        boltGain.gain.linearRampToValueAtTime(0.30, now + 0.01);
         boltGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.17);
 
         boltOsc.connect(boltGain);
@@ -439,7 +470,7 @@ class AudioManager {
         sparkOsc.frequency.exponentialRampToValueAtTime(1760 * pitchMult, now + 0.11);
 
         sparkGain.gain.setValueAtTime(0.0001, now + 0.015);
-        sparkGain.gain.linearRampToValueAtTime(0.075, now + 0.028);
+        sparkGain.gain.linearRampToValueAtTime(0.14, now + 0.028);
         sparkGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
 
         sparkOsc.connect(sparkGain);
@@ -459,31 +490,31 @@ class AudioManager {
         const baseFreq = scale[idx];
 
         // 主晶體鐘聲（清亮基頻）
-        this._playSynthTone(baseFreq, 'sine', 0.28, 0.14, 0);
+        this._playSynthTone(baseFreq, 'sine', 0.28, 0.28, 0);
         // 高八度清脆泛音
-        this._playSynthTone(baseFreq * 2, 'triangle', 0.16, 0.055, 0.004);
+        this._playSynthTone(baseFreq * 2, 'triangle', 0.16, 0.11, 0.004);
         // 尾韻星光微響（延遲高頻泛音）
-        this._playSynthTone(baseFreq * 3, 'sine', 0.14, 0.03, 0.028);
+        this._playSynthTone(baseFreq * 3, 'sine', 0.14, 0.06, 0.028);
     }
 
     // 結印比錯歸零音效
     playSealMistakeSFX() {
-        this._playSfx('sealMistake', { volume: 0.75, playbackRate: 0.95 });
+        this._playSfx('sealMistake', { volume: 0.68, playbackRate: 0.95 });
     }
 
     // 結界護盾 / 蓄力滿音效
     playShieldSFX() {
-        this._playSfx('shield', { volume: 0.82, playbackRate: 1.0 });
+        this._playSfx('shield', { volume: 0.76, playbackRate: 1.0 });
     }
 
     // 受傷扣血音效
     playHurtSFX() {
-        this._playSfx('hurt', { volume: 0.88, playbackRate: 1.0 });
+        this._playSfx('hurt', { volume: 0.78, playbackRate: 1.0 });
     }
 
     // 進入子彈時間（魔法陣展開）
     playBulletTimeEnterSFX() {
-        this._playSfx('bulletTime', { volume: 0.85, playbackRate: 0.96 });
+        this._playSfx('bulletTime', { volume: 0.78, playbackRate: 0.96 });
     }
 
     // 滑鼠描繪魔法墨水的微光粒子音（節流觸發，隨進度升調）
@@ -493,25 +524,25 @@ class AudioManager {
         if (now - this._lastDrawSfxTime < 75) return;
         this._lastDrawSfxTime = now;
         const clamped = Math.min(1, Math.max(0, progress));
-        this._playSfx('inkTick', { volume: 0.28, playbackRate: 0.88 + clamped * 0.5 });
+        this._playSfx('inkTick', { volume: 0.38, playbackRate: 0.88 + clamped * 0.5 });
     }
 
     // 大招結算四階評級音效
     playUltResultSFX(grade) {
         if (grade === 'PERFECT') {
-            this._playSfx('ultPerfect', { volume: 0.96, playbackRate: 1.0 });
+            this._playSfx('ultPerfect', { volume: 0.88, playbackRate: 1.0 });
         } else if (grade === 'GREAT') {
-            this._playSfx('ultGreat', { volume: 0.90, playbackRate: 1.0 });
+            this._playSfx('ultGreat', { volume: 0.82, playbackRate: 1.0 });
         } else if (grade === 'GOOD') {
-            this._playSfx('ultGood', { volume: 0.85, playbackRate: 1.0 });
+            this._playSfx('ultGood', { volume: 0.78, playbackRate: 1.0 });
         } else {
-            this._playSfx('ultFailed', { volume: 0.85, playbackRate: 1.0 });
+            this._playSfx('ultFailed', { volume: 0.76, playbackRate: 1.0 });
         }
     }
 
     // 遊戲結束音效
     playGameOverSFX() {
-        this._playSfx('gameOver', { volume: 0.88, playbackRate: 1.0 });
+        this._playSfx('gameOver', { volume: 0.82, playbackRate: 1.0 });
     }
 
     // 輕量原生合成音（用於保留第一版乾淨的 UI 互動音效）
@@ -536,24 +567,24 @@ class AudioManager {
         osc.stop(now + duration + 0.02);
     }
 
-    // UI 互動音效（還原第一版原生 Web Audio 輕柔音色）
+    // UI 互動音效（還原第一版原生 Web Audio 輕柔音色，已重新平衡響度）
     playUiHover() {
         if (!this.audioCtx || this.audioCtx.state !== 'running' || this.isMuted) return;
-        this._playSynthTone(587.33, 'sine', 0.08, 0.028);
+        this._playSynthTone(587.33, 'sine', 0.08, 0.08);
     }
 
     playUiConfirm() {
         this.initContext();
         if (this.isMuted) return;
-        this._playSynthTone(523.25, 'triangle', 0.16, 0.055, 0);
-        this._playSynthTone(783.99, 'sine', 0.24, 0.045, 0.045);
+        this._playSynthTone(523.25, 'triangle', 0.16, 0.15, 0);
+        this._playSynthTone(783.99, 'sine', 0.24, 0.12, 0.045);
     }
 
     playUiBack() {
         this.initContext();
         if (this.isMuted) return;
-        this._playSynthTone(392.0, 'sine', 0.16, 0.045, 0);
-        this._playSynthTone(293.66, 'sine', 0.2, 0.038, 0.04);
+        this._playSynthTone(392.0, 'sine', 0.16, 0.12, 0);
+        this._playSynthTone(293.66, 'sine', 0.2, 0.10, 0.04);
     }
 
     toggleMute() {

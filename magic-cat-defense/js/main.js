@@ -4,9 +4,9 @@
 // MediaPipe 手勢整合、HUD 圓形蓄力條、子彈時間濾鏡與評級字樣動畫
 // ==========================================
 
-import { MagicCatGame, GAME_STATES, STAGE_PHASES, STAGES } from './game.js?v=5';
+import { MagicCatGame, GAME_STATES, STAGE_PHASES, STAGES } from './game.js?v=6';
 import { GestureRecognizer, GESTURES, GESTURE_IDS } from './gesture.js?v=5';
-import { audioManager } from './audio.js?v=4';
+import { audioManager } from './audio.js?v=5';
 import {
     t,
     getGestureLabel,
