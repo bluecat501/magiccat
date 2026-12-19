@@ -10,43 +10,43 @@ export const GESTURES = {
         id: 'POINT',
         label: 'Point',
         role: 'attack',
-        color: '#38bdf8'
+        color: '#5aa9d6' // cerulean ink
     },
     PEACE: {
         id: 'PEACE',
         label: 'Peace',
         role: 'attack',
-        color: '#fde047'
+        color: '#e6b94c' // warm ochre-gold
     },
     OK: {
         id: 'OK',
         label: 'OK',
         role: 'attack',
-        color: '#34d399'
+        color: '#5db882' // sage emerald
     },
     THUMB: {
         id: 'THUMB',
         label: 'Thumb',
         role: 'attack',
-        color: '#fb923c'
+        color: '#e07b4f' // terracotta
     },
     SHAKA: {
         id: 'SHAKA',
         label: 'Shaka',
         role: 'attack',
-        color: '#f472b6'
+        color: '#d9729a' // berry rose
     },
     FIST: {
         id: 'FIST',
         label: 'Both Fists (Shield)',
         role: 'shield',
-        color: '#6ee7f9'
+        color: '#6fb3c4'
     },
     PALM: {
         id: 'PALM',
         label: 'Palm (Ult)',
         role: 'ult',
-        color: '#4ade80'
+        color: '#6cb88a'
     }
 };
 

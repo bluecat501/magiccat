@@ -4,7 +4,7 @@
 // 幽靈波次與普攻 QTE、子彈時間符咒描繪渲染與四階大招結算特效
 // ==========================================
 
-import { GESTURES, GESTURE_IDS } from './gesture.js?v=4';
+import { GESTURES, GESTURE_IDS } from './gesture.js?v=6';
 import {
     pickRandomSpellTemplate,
     projectTemplateToScreen,
@@ -76,7 +76,7 @@ export const ASSETS = {
     }
 };
 
-const SCROLL_MAX_SPEED = 120; // px/s during advancing state
+const SCROLL_MAX_SPEED = 145; // px/s when advancing between waves
 const BOSS_TRANSITION_DURATION = 1.2; // seconds for atmospheric transition
 const BOSS_SHIELD_COST = 0; // Cooldown-based Parry Shield (no Ult cost)
 const BOSS_SHIELD_COOLDOWN = 2.6; // seconds between shield activations
@@ -889,10 +889,11 @@ export class MagicCatGame {
     }
 
     getCatAnchor() {
-        // Centered Magic Cat Academy arena: Cat stands at the heart of the room facing threats from all sides
+        // Grounded squarely on the stone walkway in the center of the arena
+        const walkwayY = Math.min(Math.round(this.height * 0.855) - 68, this.height - 96);
         return {
             x: Math.round(this.width * 0.5),
-            y: Math.round(this.height * 0.58)
+            y: walkwayY
         };
     }
 
@@ -1609,66 +1610,66 @@ export class MagicCatGame {
         };
     }
 
-    // Choreographed 360° Magic Cat Academy formations: pincer, surround, cross, wave_rush
+    // Choreographed multi-direction formations clamped cleanly above the walkway floor
     _getFormationSpawns(formation, count, w, h, cx, cy) {
         const pts = [];
         const padX = 52;
         const minTopY = 128;
-        const maxBotY = h - 78;
+        const maxBotY = Math.max(minTopY + 120, cy + 12);
 
         if (formation === 'pincer') {
             // Symmetrical left & right columns converging inward (classic Magic Cat Academy!)
             const rows = Math.ceil(count / 2);
-            const spanY = Math.max(180, maxBotY - minTopY - 40);
+            const spanY = Math.max(160, maxBotY - minTopY - 24);
             for (let i = 0; i < count; i++) {
                 const isLeft = i % 2 === 0;
                 const row = Math.floor(i / 2);
                 const t = rows > 1 ? row / (rows - 1) : 0.5;
-                const y = minTopY + 20 + t * spanY;
+                const y = minTopY + 12 + t * spanY;
                 const stagger = row * 28;
                 const x = isLeft ? (-padX - stagger) : (w + padX + stagger);
                 pts.push({ x, y, pairKey: row });
             }
         } else if (formation === 'surround') {
-            // Full 360° ring / corners + flanks converging on the center Cat
+            // Upper-arc & side 180°+ ambush converging on the grounded center Cat
             const angles = [
-                Math.PI, 0,                    // Left, Right
-                -Math.PI * 0.78, -Math.PI * 0.22, // Upper-left, Upper-right
-                Math.PI * 0.76, Math.PI * 0.24,   // Lower-left, Lower-right
-                -Math.PI * 0.90, -Math.PI * 0.10, // Far upper-left, Far upper-right
-                Math.PI * 0.88, Math.PI * 0.12    // Far lower-left, Far lower-right
+                Math.PI * 0.96, Math.PI * 0.04,       // Left, Right along walkway
+                -Math.PI * 0.82, -Math.PI * 0.18,     // Upper-left, Upper-right
+                -Math.PI * 0.64, -Math.PI * 0.36,     // High left, High right
+                Math.PI * 0.90, Math.PI * 0.10,       // Mid-low left, Mid-low right
+                -Math.PI * 0.72, -Math.PI * 0.28      // Far upper-left, Far upper-right
             ];
             const rx = w * 0.54;
-            const ry = h * 0.44;
+            const ry = h * 0.50;
             for (let i = 0; i < count; i++) {
-                const ang = angles[i % angles.length] + (Math.random() - 0.5) * 0.14;
-                const ring = Math.floor(i / angles.length) * 60;
+                const ang = angles[i % angles.length] + (Math.random() - 0.5) * 0.10;
+                const ring = Math.floor(i / angles.length) * 58;
                 const x = cx + Math.cos(ang) * (rx + ring);
                 const y = Math.max(minTopY, Math.min(maxBotY, cy + Math.sin(ang) * (ry + ring)));
                 pts.push({ x, y, pairKey: Math.floor(i / 2) });
             }
         } else if (formation === 'cross') {
-            // Diagonal X-formation + side flankers
+            // Diagonal upper X-formation + walkway flankers
             const spots = [
-                { x: -padX, y: minTopY + 10 },
-                { x: w + padX, y: minTopY + 10 },
-                { x: -padX, y: maxBotY - 10 },
-                { x: w + padX, y: maxBotY - 10 },
-                { x: -padX - 40, y: cy },
-                { x: w + padX + 40, y: cy },
-                { x: w * 0.18, y: minTopY - 24 },
-                { x: w * 0.82, y: minTopY - 24 },
-                { x: w * 0.20, y: maxBotY + 24 },
-                { x: w * 0.80, y: maxBotY + 24 }
+                { x: -padX, y: minTopY + 12 },
+                { x: w + padX, y: minTopY + 12 },
+                { x: -padX, y: maxBotY - 12 },
+                { x: w + padX, y: maxBotY - 12 },
+                { x: -padX - 44, y: (minTopY + maxBotY) * 0.52 },
+                { x: w + padX + 44, y: (minTopY + maxBotY) * 0.52 },
+                { x: w * 0.18, y: minTopY - 18 },
+                { x: w * 0.82, y: minTopY - 18 },
+                { x: w * 0.28, y: minTopY - 30 },
+                { x: w * 0.72, y: minTopY - 30 }
             ];
             for (let i = 0; i < count; i++) {
                 const s = spots[i % spots.length];
                 pts.push({ x: s.x, y: s.y, pairKey: Math.floor(i / 2) });
             }
         } else {
-            // wave_rush: staggered multi-angle ambush from left, right, upper-sides & lower-sides
+            // wave_rush: staggered multi-angle ambush from left, right, and upper-sides
             for (let i = 0; i < count; i++) {
-                const side = i % 4;
+                const side = i % 3;
                 const distJitter = (i * 22) % 90;
                 let x = -padX;
                 let y = cy;
@@ -1678,12 +1679,9 @@ export class MagicCatGame {
                 } else if (side === 1) {
                     x = w + padX + distJitter;
                     y = minTopY + Math.random() * (maxBotY - minTopY);
-                } else if (side === 2) {
-                    x = Math.random() < 0.5 ? w * (0.08 + Math.random() * 0.24) : w * (0.68 + Math.random() * 0.24);
-                    y = minTopY - 22 - distJitter * 0.4;
                 } else {
-                    x = Math.random() < 0.5 ? w * (0.08 + Math.random() * 0.24) : w * (0.68 + Math.random() * 0.24);
-                    y = maxBotY + 22 + distJitter * 0.4;
+                    x = Math.random() < 0.5 ? w * (0.08 + Math.random() * 0.26) : w * (0.66 + Math.random() * 0.26);
+                    y = minTopY - 18 - distJitter * 0.3;
                 }
                 pts.push({ x, y, pairKey: Math.floor(i / 2) });
             }
@@ -2041,18 +2039,19 @@ export class MagicCatGame {
         const stage = this.getCurrentStage();
         const { x: cx, y: cy } = this.getCatAnchor();
 
-        // Stage A: Smooth continuous scrolling (slows gently when engaged, stops only when enemy is very close)
+        // Stage A: Grounded stand-and-fight during wave -> Cat runs forward along scrolling corridor between waves!
         if (this.stagePhase === STAGE_PHASES.SCROLLING_STAGE) {
-            const hasEngagedEnemy = this.ghosts.some((g) => !g.dead && g.x <= this.width + 24);
-            const hasCloseEnemy = this.ghosts.some((g) => !g.dead && g.x <= cx + 260);
-            this.scrollState = hasEngagedEnemy ? 'ENGAGED' : 'ADVANCING';
+            const anyAlive = this.ghosts.some((g) => !g.dead);
+            this.scrollState = anyAlive ? 'ENGAGED' : 'ADVANCING';
 
-            const targetSpeed = hasCloseEnemy
-                ? 0
-                : hasEngagedEnemy
-                    ? SCROLL_MAX_SPEED * 0.34
-                    : SCROLL_MAX_SPEED;
-            const blend = 1 - Math.exp(-(targetSpeed === SCROLL_MAX_SPEED ? 4.2 : 3.2) * worldDt);
+            if (!anyAlive && this.stageSpawned < stage.targetKills) {
+                this.catFacingRight = true;
+            }
+
+            const targetSpeed = (!anyAlive && this.stageSpawned < stage.targetKills)
+                ? SCROLL_MAX_SPEED
+                : 0;
+            const blend = 1 - Math.exp(-(targetSpeed > 0 ? 5.0 : 9.0) * worldDt);
             this.scrollSpeed += (targetSpeed - this.scrollSpeed) * blend;
             if (Math.abs(this.scrollSpeed) < 0.8 && targetSpeed === 0) {
                 this.scrollSpeed = 0;
@@ -2060,13 +2059,12 @@ export class MagicCatGame {
             this.scrollX += this.scrollSpeed * worldDt;
             this.walkCycle += worldDt * Math.max(0, this.scrollSpeed / SCROLL_MAX_SPEED);
 
-            // 僅在推進狀態且場上無存活波次時倒數生成下一組右側波次
-            const anyAlive = this.ghosts.some((g) => !g.dead);
+            // Walk forward along the corridor for ~1.65s between waves
             if (!anyAlive && this.stageSpawned < stage.targetKills) {
                 this.spawnTimer -= worldDt;
                 if (this.spawnTimer <= 0) {
                     this._spawnScrollingWave();
-                    this.spawnTimer = stage.spawnInterval * (0.72 + Math.random() * 0.28);
+                    this.spawnTimer = 1.65;
                 }
             }
         } else {
@@ -2744,32 +2742,59 @@ export class MagicCatGame {
             this.assets.scrollingBg ||
             this.assets.bossBg;
         if (img) {
-            // Centered full-bleed arena background with gentle breathing sway (Magic Cat Academy feel)
+            // Seamless horizontal parallax corridor scrolling (sky 0.25x, stone walkway 1.0x)
             const imgRatio = img.width / img.height;
-            const canvasRatio = w / h;
-            let drawW = w;
-            let drawH = h;
-            let ox = 0;
-            let oy = 0;
-            const zoom = 1.03;
-            if (canvasRatio > imgRatio) {
-                drawW = w * zoom;
-                drawH = drawW / imgRatio;
+            const bgH = h;
+            const bgW = Math.max(w, Math.round(bgH * imgRatio));
+            const skySplitRatio = stage.skySplitRatio ?? 0.36;
+            const skySplitY = skySplitRatio > 0 ? Math.round(h * skySplitRatio) : 0;
+
+            const drawSeamlessTiles = (scrollOffset, clipY, clipH) => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, clipY, w, clipH);
+                ctx.clip();
+
+                const subX = ((scrollOffset % bgW) + bgW) % bgW;
+                const tilesNeeded = Math.ceil(w / bgW) + 2;
+
+                for (let i = -1; i < tilesNeeded; i++) {
+                    const drawX = Math.floor(i * bgW - subX);
+                    ctx.drawImage(img, drawX, 0, bgW + 1, bgH);
+                }
+                ctx.restore();
+            };
+
+            if (skySplitY > 0) {
+                drawSeamlessTiles(this.scrollX * 0.25, 0, skySplitY + 10);
+                drawSeamlessTiles(this.scrollX, skySplitY, h - skySplitY);
+
+                const horizonMist = ctx.createLinearGradient(0, skySplitY - 18, 0, skySplitY + 22);
+                horizonMist.addColorStop(0, 'rgba(13, 18, 36, 0)');
+                horizonMist.addColorStop(0.5, 'rgba(13, 18, 36, 0.20)');
+                horizonMist.addColorStop(1, 'rgba(13, 18, 36, 0)');
+                ctx.fillStyle = horizonMist;
+                ctx.fillRect(0, skySplitY - 18, w, 40);
+
+                for (const s of this.stars) {
+                    if (s.y > skySplitRatio - 0.02) continue;
+                    const sx = (((s.x * w - this.scrollX * 0.16) % w) + w) % w;
+                    const sy = s.y * h;
+                    const alpha = 0.20 + 0.40 * (0.5 + 0.5 * Math.sin(this.worldTime * s.speed + s.phase));
+                    ctx.fillStyle = `rgba(246, 236, 215, ${alpha.toFixed(2)})`;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, s.r * 0.85, 0, Math.PI * 2);
+                    ctx.fill();
+                }
             } else {
-                drawH = h * zoom;
-                drawW = drawH * imgRatio;
+                drawSeamlessTiles(this.scrollX, 0, h);
             }
-            const swayX = Math.sin(this.worldTime * 0.28) * 10;
-            const swayY = Math.cos(this.worldTime * 0.22) * 5;
-            ox = (w - drawW) / 2 + swayX;
-            oy = (h - drawH) / 2 + swayY;
-            ctx.drawImage(img, ox, oy, drawW, drawH);
 
             // Soft floating candle & starlight motes
             for (let i = 0; i < this.stars.length; i += 3) {
                 const s = this.stars[i];
-                const sx = s.x * w + Math.sin(this.worldTime * (0.6 + s.speed * 0.3) + s.phase) * 14;
-                const sy = (0.12 + s.y * 0.72) * h + Math.cos(this.worldTime * (0.9 + s.speed * 0.35) + s.phase) * 8;
+                const sx = (((s.x * w * 1.4 - this.scrollX * 0.55) % w) + w) % w;
+                const sy = (0.14 + s.y * 0.66) * h + Math.sin(this.worldTime * (1.2 + s.speed * 0.4) + s.phase) * 7;
                 const pulse = 0.5 + 0.5 * Math.sin(this.worldTime * (1.8 + s.speed) + s.phase);
                 const isWarmCandle = i % 2 === 0;
                 const alpha = (isWarmCandle ? 0.16 : 0.12) + pulse * 0.24;
@@ -2782,7 +2807,6 @@ export class MagicCatGame {
                 ctx.fill();
             }
 
-            // Gentle stage dim + warm twilight vignette so bright floating seals & ghosts pop unmistakably
             ctx.fillStyle = 'rgba(14, 12, 24, 0.22)';
             ctx.fillRect(0, 0, w, h);
 
@@ -2962,6 +2986,13 @@ export class MagicCatGame {
             nextPose = 'cast';
             nextFrame = cf.cast;
             nextFlip = this.catFacingRight === false;
+            nextBlendDur = 0;
+        } else if (isScrolling && walkFactor > 0.08 && hasRunSheet) {
+            // 4-frame Row 0 running animation between waves while corridor scrolls!
+            const idx = Math.floor(this.walkCycle * runSheetFps) % cf.runSheet.length;
+            nextPose = walkFactor > 0.35 ? 'run' : 'walk';
+            nextFrame = cf.runSheet[idx];
+            nextFlip = false;
             nextBlendDur = 0;
         } else if (baseCat) {
             nextPose = 'idle';
@@ -3437,35 +3468,7 @@ export class MagicCatGame {
             }
         }
 
-        // 菁英幽靈頭頂顯示血量菱形與專屬名稱（Boss 血條已移至上方月夜天際，避免重複堆疊）
-        if (g.maxHp > 1 && !g.isBoss) {
-            const pipGap = 14;
-            const startX = -((g.maxHp - 1) * pipGap) / 2;
-            const pipY = -g.radius - 20;
-            for (let i = 0; i < g.maxHp; i++) {
-                const px = startX + i * pipGap;
-                const filled = i < g.hp;
-                ctx.save();
-                ctx.translate(px, pipY);
-                ctx.rotate(Math.PI / 4);
-                ctx.fillStyle = filled ? (g.ringColor || '#d4ae62') : 'rgba(16, 20, 31, 0.72)';
-                ctx.strokeStyle = filled ? '#f1ece0' : 'rgba(241, 236, 224, 0.35)';
-                ctx.lineWidth = 1.4;
-                ctx.fillRect(-4.5, -4.5, 9, 9);
-                ctx.strokeRect(-4.5, -4.5, 9, 9);
-                ctx.restore();
-            }
-
-            if (g.eliteName) {
-                ctx.font = '500 12px "Instrument Sans", sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'bottom';
-                ctx.fillStyle = '#f1ece0';
-                ctx.fillText(g.eliteName, 0, pipY - 10);
-            }
-        }
-
-        // Magic Cat Academy–style bold, color-coded, frameless floating gesture seals above EVERY enemy!
+        // Clean matte storybook hand-sign seals above EVERY enemy (zero neon glow, zero blocking diamonds!)
         if (this.state === GAME_STATES.PLAYING) {
             const activeSeals = (g.isBoss && g.chantActive && g.chantSeals?.length)
                 ? g.chantSeals
@@ -3477,29 +3480,26 @@ export class MagicCatGame {
 
             if (Array.isArray(activeSeals) && activeSeals.length > 0 && activeIdx < activeSeals.length) {
                 const remainingCount = activeSeals.length - activeIdx;
-                const gap = 28;
-                const indicatorY = g.isBoss ? -g.radius - 42 : -g.radius - 22;
+                const gap = 32;
+                const indicatorY = g.isBoss ? -g.radius - 42 : -g.radius - 26;
                 const firstX = -((remainingCount - 1) * gap) / 2;
 
                 ctx.save();
+                ctx.shadowBlur = 0;
                 for (let k = 0; k < remainingCount; k++) {
                     const sealId = activeSeals[activeIdx + k];
                     const meta = GESTURES[sealId] || GESTURES.POINT;
                     const sx = firstX + k * gap;
                     const isLead = k === 0;
-                    const pulse = isLead ? (1 + Math.sin(this.realTime * 8) * 0.08) : 1;
-                    const symSize = (isLead ? 13 : 9.5) * pulse;
-                    const strokeColor = isChant ? '#fb7185' : (meta.color || '#fde047');
+                    const pulse = isLead ? (1 + Math.sin(this.realTime * 6.5) * 0.06) : 1;
+                    const symSize = (isLead ? 12.5 : 9.5) * pulse;
+                    const pigment = isChant ? '#d96b6b' : (meta.color || '#e6b94c');
 
                     ctx.save();
-                    ctx.globalAlpha = isLead ? 1 : 0.78;
-                    // Bold dark outline underneath for instant readability against any background (no heavy pill box!)
-                    ctx.shadowColor = 'rgba(10, 8, 18, 0.92)';
-                    ctx.shadowBlur = 7;
-                    this._drawGestureSymbol(ctx, sealId, sx, indicatorY, symSize + 1.4, 'rgba(12, 9, 20, 0.92)', true);
-                    ctx.shadowColor = strokeColor;
-                    ctx.shadowBlur = isLead ? 8 : 3;
-                    this._drawGestureSymbol(ctx, sealId, sx, indicatorY, symSize, strokeColor, false);
+                    ctx.globalAlpha = isLead ? 1 : 0.80;
+                    // Matte dark ink outline + clean flat gouache pigment (zero neon bloom)
+                    this._drawGestureSymbol(ctx, sealId, sx, indicatorY, symSize + 1.0, '#1c1526', true);
+                    this._drawGestureSymbol(ctx, sealId, sx, indicatorY, symSize, pigment, false);
                     ctx.restore();
                 }
                 ctx.restore();
