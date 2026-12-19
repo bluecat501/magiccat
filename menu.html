@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>MAGIC CAT - 魔法主選單</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: radial-gradient(circle at 50% 35%, #1f2833 0%, #0b0c10 100%);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 背景漂浮微粒 */
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #ffcc00, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 40px 70px, #00ffcc, rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 90px 40px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 160px 120px, #ff9900, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 200px 200px;
+            opacity: 0.35;
+        }
+
+        /* 主選單外框卡片 */
+        .menu-card {
+            position: relative;
+            z-index: 2;
+            width: 90vw;
+            max-width: 580px;
+            padding: 45px 35px;
+            background: rgba(18, 20, 29, 0.88);
+            border: 3px solid #ff9900;
+            border-radius: 26px;
+            box-shadow: 0 0 40px rgba(255, 153, 0, 0.35), inset 0 0 15px rgba(255, 153, 0, 0.12);
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .cat-avatar {
+            font-size: 58px;
+            margin-bottom: 5px;
+            animation: float 2.5s ease-in-out infinite alternate;
+        }
+        @keyframes float {
+            from { transform: translateY(0px); }
+            to { transform: translateY(-8px); }
+        }
+
+        /* 大標題 MAGIC CAT */
+        h1.main-title {
+            font-size: 46px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: #ffcc00;
+            text-shadow: 0 0 20px rgba(255, 204, 0, 0.6), 0 0 40px rgba(255, 153, 0, 0.4);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+        .subtitle {
+            font-size: 15px;
+            color: #00ffcc;
+            letter-spacing: 2px;
+            margin-bottom: 30px;
+        }
+
+        /* 按鈕組容器 */
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 25px;
+        }
+
+        .menu-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            text-decoration: none;
+            background: linear-gradient(135deg, #1f2233 0%, #151722 100%);
+            border: 2px solid #66fcf1;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        /* 開始遊戲按鈕 - 鎖定狀態 */
+        .menu-btn.locked {
+            background: #222530;
+            border-color: #555c6d;
+            color: #7a8296;
+            cursor: not-allowed;
+            box-shadow: none;
+            filter: grayscale(0.8);
+        }
+
+        /* 開始遊戲按鈕 - 解鎖狀態 */
+        .menu-btn.unlocked {
+            background: linear-gradient(135deg, #ff9900 0%, #e67e00 100%);
+            border-color: #ffcc00;
+            color: #0b0c10;
+            font-size: 21px;
+            box-shadow: 0 4px 22px rgba(255, 153, 0, 0.5);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 15px rgba(255, 153, 0, 0.4); }
+            50% { box-shadow: 0 0 30px rgba(255, 153, 0, 0.8); }
+            100% { box-shadow: 0 0 15px rgba(255, 153, 0, 0.4); }
+        }
+
+        .menu-btn:not(.locked):hover {
+            transform: scale(1.02);
+            border-color: #00ffcc;
+            box-shadow: 0 0 18px rgba(0, 255, 204, 0.4);
+            color: #00ffcc;
+        }
+        .menu-btn.unlocked:hover {
+            color: #000;
+            background: linear-gradient(135deg, #ffaa00 0%, #ff8800 100%);
+        }
+
+        /* 鎖定提示小字 */
+        .lock-tip {
+            font-size: 13px;
+            color: #ff6b6b;
+            margin-top: -6px;
+            margin-bottom: 4px;
+            transition: opacity 0.3s;
+        }
+
+        /* 彈窗遮罩 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(6px);
+        }
+
+        .modal-content {
+            background: #161824;
+            border: 2px solid #00ffcc;
+            border-radius: 20px;
+            width: 88vw;
+            max-width: 520px;
+            padding: 32px;
+            text-align: left;
+            box-shadow: 0 0 35px rgba(0, 255, 204, 0.35);
+            line-height: 1.6;
+        }
+
+        .modal-content h2 {
+            color: #ffcc00;
+            font-size: 24px;
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        /* 玩法圖文列表 */
+        .tutorial-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            border-left: 4px solid #00ffcc;
+        }
+        .tutorial-item strong { color: #ffaa00; }
+
+        /* 完成閱讀按鈕 */
+        .unlock-btn {
+            display: block;
+            width: 100%;
+            margin-top: 20px;
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #00ffcc 0%, #0099ff 100%);
+            color: #05050a;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 255, 204, 0.4);
+            transition: transform 0.2s;
+        }
+        .unlock-btn:hover {
+            transform: scale(1.02);
+        }
+
+        /* 關卡選擇卡片 */
+        .level-card {
+            background: #1b1e2e;
+            border: 2px solid #3d445c;
+            border-radius: 14px;
+            padding: 16px 20px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s;
+            cursor: pointer;
+            text-decoration: none;
+            color: #fff;
+        }
+        .level-card.active {
+            border-color: #ffaa00;
+            box-shadow: 0 0 15px rgba(255, 170, 0, 0.3);
+        }
+        .level-card.active:hover {
+            transform: translateX(6px);
+            border-color: #00ffcc;
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.4);
+        }
+        .level-card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .level-badge {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: #ffaa00;
+            color: #000;
+            font-weight: bold;
+        }
+        .level-badge.locked-badge {
+            background: #555;
+            color: #aaa;
+        }
+
+        .footer-info {
+            font-size: 12px;
+            color: #8892b0;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stars"></div>
+
+    <div class="menu-card">
+        <div class="cat-avatar">🐱🪄</div>
+        <!-- 大標題 MAGIC CAT -->
+        <h1 class="main-title">MAGIC CAT</h1>
+        <div class="subtitle">Gesture Defense & 3D Artifacts</div>
+
+        <div class="btn-group">
+            <!-- 預設為鎖定狀態 -->
+            <button id="start-btn" class="menu-btn locked" onclick="handleStartClick()">
+                <span id="lock-icon">🔒</span> 開始遊戲 (Start Game)
+            </button>
+            <div id="lock-tip" class="lock-tip">※ 需先閱畢下方「玩法與手勢教學」方可啟動魔法門</div>
+
+            <button class="menu-btn" onclick="openTutorial()">📖 玩法與手勢教學</button>
+            <button class="menu-btn" onclick="openModal('about-modal')">ℹ️ 專案簡介 (AI 藍圖)</button>
+        </div>
+
+        <div class="footer-info">
+            TAICA 115-1 生成式AI 期末專案<br>
+            長庚AI二 古博誠 (b1428044)
+        </div>
+    </div>
+
+    <!-- 彈窗 1：玩法教學 (看完才能解鎖) -->
+    <div id="tutorial-modal" class="modal">
+        <div class="modal-content">
+            <h2>📖 魔法修煉指南</h2>
+            
+            <div class="tutorial-item">
+                <strong>🛡️ 防禦結界（手掌張開 🖐️）</strong><br>
+                在鏡頭前張開五指，黑貓身前將張開靈光護盾，抵擋並彈飛逼近的幽靈。
+            </div>
+
+            <div class="tutorial-item">
+                <strong>⚔️ 陣法斬擊（食指劃線 ☝️）</strong><br>
+                伸出單一食指凌空揮舞，屏幕將跟隨指尖劃出金光劍氣，精準斬殺幽靈弱點。
+            </div>
+
+            <div class="tutorial-item">
+                <strong>✨ 3D 法寶升級（局內掉落）</strong><br>
+                擊退幽靈累積靈力，將召喚 3D 展台檢視禁忌法典與水晶法杖，強化戰鬥數值！
+            </div>
+
+            <button class="unlock-btn" onclick="completeTutorial()">
+                ✓ 我已領悟施法秘訣 (解鎖開始遊戲)
+            </button>
+        </div>
+    </div>
+
+    <!-- 彈窗 2：關卡選擇介面 -->
+    <div id="level-modal" class="modal">
+        <div class="modal-content" style="max-width: 560px;">
+            <h2>🗺️ 選擇戰鬥關卡</h2>
+            <p style="font-size: 14px; color: #8892b0; margin-bottom: 20px; text-align: center;">請選擇你要挑戰的魔法試煉場地：</p>
+
+            <!-- 關卡 1：可進入 index.html -->
+            <a href="index.html" class="level-card active">
+                <div>
+                    <h3 style="color:#ffcc00; font-size:18px; margin-bottom:4px;">第一關：禁忌圖書館防禦戰</h3>
+                    <p style="font-size:13px; color:#aaa;">練習防禦結界與指尖劍氣斬擊，迎戰基礎手勢幽靈。</p>
+                </div>
+                <span class="level-badge">可挑戰</span>
+            </a>
+
+            <!-- 關卡 2：暗夜鐘樓 -->
+            <div class="level-card disabled" onclick="alert('需通關第一關並獲取 3D 符文法杖解鎖！')">
+                <div>
+                    <h3 style="color:#ddd; font-size:18px; margin-bottom:4px;">第二關：暗夜鐘樓狂潮</h3>
+                    <p style="font-size:13px; color:#777;">幽靈移動速度大幅提升，考驗攻防切換反應。</p>
+                </div>
+                <span class="level-badge locked-badge">未解鎖 🔒</span>
+            </div>
+
+            <!-- 關卡 3：魔導總決戰 -->
+            <div class="level-card disabled" onclick="alert('終極試煉尚未開啟！')">
+                <div>
+                    <h3 style="color:#ddd; font-size:18px; margin-bottom:4px;">第三關：大魔導領主決戰</h3>
+                    <p style="font-size:13px; color:#777;">多重弱點複合型幽靈 Boss，迎戰極限生還試煉。</p>
+                </div>
+                <span class="level-badge locked-badge">未解鎖 🔒</span>
+            </div>
+
+            <button class="unlock-btn" style="background:#3d445c; color:#fff;" onclick="closeModal('level-modal')">返回主選單</button>
+        </div>
+    </div>
+
+    <!-- 彈窗 3：專案簡介 -->
+    <div id="about-modal" class="modal">
+        <div class="modal-content">
+            <h2>ℹ️ 專案藍圖簡介</h2>
+            <ul style="margin-left: 20px; font-size: 15px; margin-bottom: 20px;">
+                <li style="margin-bottom:8px;"><strong>作品發想</strong>：致敬 Google 萬聖節黑貓《Magic Cat Academy》。</li>
+                <li style="margin-bottom:8px;"><strong>體感辨識</strong>：MediaPipe Hands 前端骨架分類，實現無延遲手勢攻防。</li>
+                <li style="margin-bottom:8px;"><strong>多模態整合</strong>：Diffusion 角色生成 + 3D Three.js 法寶展示 + 結算拍立得 LLM 戰報。</li>
+            </ul>
+            <button class="unlock-btn" style="background:#3d445c; color:#fff;" onclick="closeModal('about-modal')">關閉</button>
+        </div>
+    </div>
+
+    <script>
+        let hasReadTutorial = false;
+
+        // 打開玩法教學
+        function openTutorial() {
+            document.getElementById('tutorial-modal').style.display = 'flex';
+        }
+
+        // 完成教學閱讀，解除鎖定
+        function completeTutorial() {
+            hasReadTutorial = true;
+            closeModal('tutorial-modal');
+
+            const startBtn = document.getElementById('start-btn');
+            startBtn.classList.remove('locked');
+            startBtn.classList.add('unlocked');
+            startBtn.innerHTML = '▶ 開始遊戲 (Start Game)';
+
+            const lockTip = document.getElementById('lock-tip');
+            lockTip.style.color = '#00ffcc';
+            lockTip.innerText = '✨ 魔法門已解鎖，點擊即可選擇關卡出征！';
+        }
+
+        // 點擊開始遊戲
+        function handleStartClick() {
+            if (!hasReadTutorial) {
+                alert('⚠️ 魔法學院守則：請先點擊「📖 玩法與手勢教學」掌握施法訣竅！');
+                openTutorial();
+            } else {
+                // 已看完教學，展開關卡選擇介面
+                openModal('level-modal');
+            }
+        }
+
+        function openModal(id) {
+            document.getElementById(id).style.display = 'flex';
+        }
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+            }
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>大招符咒手繪資料採集與測試工具 · Magic Cat Defense</title>
+    <style>
+        :root {
+            --bg: #0f1219;
+            --panel: #171c26;
+            --border: rgba(255, 255, 255, 0.1);
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #d4ae62;
+            --sky: #38bdf8;
+            --ok: #4ade80;
+            --danger: #fb7185;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 24px;
+        }
+        .wrap {
+            max-width: 1080px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 860px) {
+            .wrap { grid-template-columns: 1fr; }
+        }
+        header {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        h1 { margin: 0; font-size: 1.35rem; font-weight: 600; }
+        .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+        }
+        .pad-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-height: 440px;
+            background: #080a0f;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            touch-action: none;
+            cursor: crosshair;
+        }
+        #draw-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .pad-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            background: rgba(15, 18, 25, 0.85);
+            border: 1px solid var(--border);
+            color: var(--accent);
+            pointer-events: none;
+        }
+        .actions {
+            margin-top: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        button, a.btn {
+            appearance: none;
+            text-decoration: none;
+            border: 1px solid var(--border);
+            background: #222938;
+            color: var(--text);
+            padding: 9px 14px;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        button:hover, a.btn:hover { background: #2c3548; }
+        button.primary {
+            background: rgba(212, 174, 98, 0.18);
+            border-color: rgba(212, 174, 98, 0.55);
+            color: #f6e0b3;
+        }
+        button.primary:hover { background: rgba(212, 174, 98, 0.28); }
+        button.danger {
+            background: rgba(251, 113, 133, 0.14);
+            border-color: rgba(251, 113, 133, 0.45);
+            color: #fecdd3;
+        }
+        .class-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .class-btn {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: #1d2330;
+            border: 1px solid var(--border);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 0.88rem;
+        }
+        .class-btn.active {
+            border-color: var(--accent);
+            background: rgba(212, 174, 98, 0.16);
+        }
+        .count-pill {
+            font-variant-numeric: tabular-nums;
+            font-size: 0.78rem;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--muted);
+        }
+        .preview-row {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            padding: 12px;
+            border-radius: 10px;
+            background: #10141d;
+            border: 1px solid var(--border);
+            margin-bottom: 14px;
+        }
+        #preview-28 {
+            width: 112px;
+            height: 112px;
+            image-rendering: pixelated;
+            background: #000;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+        .prob-list {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 0.82rem;
+        }
+        .prob-item {
+            display: grid;
+            grid-template-columns: 108px 1fr 44px;
+            align-items: center;
+            gap: 8px;
+        }
+        .bar-bg {
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            background: var(--sky);
+            border-radius: 999px;
+            transition: width 0.15s;
+        }
+        .bar-fill.top { background: var(--ok); }
+        .hint {
+            font-size: 0.82rem;
+            color: var(--muted);
+            line-height: 1.55;
+            margin-top: 10px;
+        }
+        code {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>大招符咒 28×28 資料採集 & 即時 MLP 測試</h1>
+                <div class="sub">比照 MNIST 手寫辨識作業（784 維輸入 → 6×64 ReLU → Softmax），一筆畫描繪並自動儲存樣本</div>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center;">
+                <span id="model-status" style="font-size:0.84rem; color:var(--muted);">載入模型中…</span>
+                <a class="btn" href="./index.html">回遊戲主頁</a>
+            </div>
+        </header>
+
+        <section class="card">
+            <div class="pad-wrap">
+                <canvas id="draw-canvas" width="440" height="440"></canvas>
+                <div class="pad-badge" id="pad-badge">目前標籤：PENTAGRAM（五芒星）</div>
+            </div>
+            <div class="actions">
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; color:var(--muted);">
+                    <input type="checkbox" id="chk-guide" checked /> 顯示淡色參考線
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; color:var(--muted);">
+                    <input type="checkbox" id="chk-autosave" checked /> 放開滑鼠自動存成樣本
+                </label>
+                <button id="btn-clear">清除畫布</button>
+                <button id="btn-undo">撤銷上一筆</button>
+            </div>
+        </section>
+
+        <section class="card">
+            <div style="font-weight:600; margin-bottom:10px;">1. 選擇要採集的符咒類別</div>
+            <div class="class-grid" id="class-grid"></div>
+
+            <div style="font-weight:600; margin-bottom:8px;">2. 28×28 輸入預覽 & 即時神經網路判別</div>
+            <div class="preview-row">
+                <canvas id="preview-28" width="28" height="28"></canvas>
+                <div class="prob-list" id="prob-list">
+                    <div style="color:var(--muted);">在左側畫布描繪符咒即可即時看到 28×28 影像與 MLP 預測機率</div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="primary" id="btn-export">匯出 spell_dataset.csv（共 <span id="total-count">0</span> 筆）</button>
+                <button class="danger" id="btn-reset-all">清空全部已採集樣本</button>
+            </div>
+
+            <div class="hint">
+                匯出後將 <code>spell_dataset.csv</code> 放到 <code>train/</code> 資料夾，執行：<br />
+                <code>python train/train_spell_mlp.py --data train/spell_dataset.csv</code><br />
+                即可混入你的手繪資料重新訓練並更新 <code>model/spell_mlp.json</code>。
+            </div>
+        </section>
+    </div>
+
+    <script type="module">
+        import {
+            SPELL_TEMPLATES,
+            rasterizeStrokeTo28x28,
+            loadSpellMlpModel,
+            predictSpellWithMlp,
+            getSpellModelInfo
+        } from './js/spell_ai.js';
+
+        const CLASSES = [
+            { id: 'PENTAGRAM', name: 'PENTAGRAM（五芒星）' },
+            { id: 'HOURGLASS', name: 'HOURGLASS（沙漏）' },
+            { id: 'TWIN_TRIANGLE', name: 'TWIN_TRIANGLE（雙三角）' },
+            { id: 'LIGHTNING', name: 'LIGHTNING（閃電）' },
+            { id: 'OTHER', name: 'OTHER（亂畫 / 負樣本）' }
+        ];
+
+        const drawCanvas = document.getElementById('draw-canvas');
+        const ctx = drawCanvas.getContext('2d');
+        const preview28 = document.getElementById('preview-28');
+        const pctx = preview28.getContext('2d');
+        const classGrid = document.getElementById('class-grid');
+        const padBadge = document.getElementById('pad-badge');
+        const probList = document.getElementById('prob-list');
+        const totalCountEl = document.getElementById('total-count');
+        const modelStatusEl = document.getElementById('model-status');
+        const chkGuide = document.getElementById('chk-guide');
+        const chkAutoSave = document.getElementById('chk-autosave');
+
+        let activeClass = 'PENTAGRAM';
+        let isDrawing = false;
+        let currentPoints = [];
+        const samples = []; // { label, pixels: Float32Array(784) }
+
+        function countByClass(id) {
+            return samples.filter((s) => s.label === id).length;
+        }
+
+        function renderClassButtons() {
+            classGrid.innerHTML = '';
+            for (const c of CLASSES) {
+                const btn = document.createElement('button');
+                btn.className = `class-btn ${c.id === activeClass ? 'active' : ''}`;
+                btn.innerHTML = `<span>${c.name}</span><span class="count-pill">${countByClass(c.id)}</span>`;
+                btn.addEventListener('click', () => {
+                    activeClass = c.id;
+                    padBadge.textContent = `目前標籤：${c.name}`;
+                    renderClassButtons();
+                    redrawCanvas();
+                });
+                classGrid.appendChild(btn);
+            }
+            totalCountEl.textContent = String(samples.length);
+        }
+
+        function redrawCanvas() {
+            const w = drawCanvas.width;
+            const h = drawCanvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            // 背景微格線
+            ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+            ctx.lineWidth = 1;
+            for (let i = 1; i < 4; i++) {
+                ctx.beginPath();
+                ctx.moveTo((w * i) / 4, 0);
+                ctx.lineTo((w * i) / 4, h);
+                ctx.moveTo(0, (h * i) / 4);
+                ctx.lineTo(w, (h * i) / 4);
+                ctx.stroke();
+            }
+
+            // 參考線
+            if (chkGuide.checked && activeClass !== 'OTHER') {
+                const tpl = SPELL_TEMPLATES.find((t) => t.id === activeClass);
+                if (tpl) {
+                    const pad = w * 0.14;
+                    const size = w - pad * 2;
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(212, 174, 98, 0.24)';
+                    ctx.lineWidth = 4;
+                    ctx.setLineDash([8, 8]);
+                    ctx.beginPath();
+                    tpl.vertices.forEach((v, idx) => {
+                        const x = pad + v.x * size;
+                        const y = pad + v.y * size;
+                        if (idx === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    });
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            // 玩家筆跡
+            if (currentPoints.length > 1) {
+                ctx.save();
+                ctx.strokeStyle = '#f6e0b3';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                currentPoints.forEach((p, idx) => {
+                    if (idx === 0) ctx.moveTo(p.x, p.y);
+                    else ctx.lineTo(p.x, p.y);
+                });
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function render28x28Preview(pixels) {
+            const imgData = pctx.createImageData(28, 28);
+            for (let i = 0; i < 784; i++) {
+                const v = Math.max(0, Math.min(255, Math.round(pixels[i] * 255)));
+                imgData.data[i * 4] = v;
+                imgData.data[i * 4 + 1] = v;
+                imgData.data[i * 4 + 2] = v;
+                imgData.data[i * 4 + 3] = 255;
+            }
+            pctx.putImageData(imgData, 0, 0);
+        }
+
+        function renderPrediction(pixels) {
+            const pred = predictSpellWithMlp(pixels);
+            if (!pred) {
+                probList.innerHTML = '<div style="color:var(--muted);">尚未載入 spell_mlp.json，但仍可正常採集資料</div>';
+                return;
+            }
+            const entries = Object.entries(pred.probs).sort((a, b) => b[1] - a[1]);
+            probList.innerHTML = entries
+                .map(([lb, p], idx) => {
+                    const pct = (p * 100).toFixed(1);
+                    return `
+                        <div class="prob-item">
+                            <span>${lb}</span>
+                            <div class="bar-bg"><div class="bar-fill ${idx === 0 ? 'top' : ''}" style="width:${pct}%"></div></div>
+                            <span style="text-align:right; font-variant-numeric:tabular-nums;">${pct}%</span>
+                        </div>
+                    `;
+                })
+                .join('');
+        }
+
+        function getCanvasPoint(e) {
+            const rect = drawCanvas.getBoundingClientRect();
+            return {
+                x: ((e.clientX - rect.left) / rect.width) * drawCanvas.width,
+                y: ((e.clientY - rect.top) / rect.height) * drawCanvas.height
+            };
+        }
+
+        drawCanvas.addEventListener('pointerdown', (e) => {
+            drawCanvas.setPointerCapture(e.pointerId);
+            isDrawing = true;
+            currentPoints = [getCanvasPoint(e)];
+            redrawCanvas();
+        });
+
+        drawCanvas.addEventListener('pointermove', (e) => {
+            if (!isDrawing) return;
+            const pt = getCanvasPoint(e);
+            const last = currentPoints[currentPoints.length - 1];
+            if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) >= 4) {
+                currentPoints.push(pt);
+                redrawCanvas();
+            }
+        });
+
+        function finishStroke() {
+            if (!isDrawing) return;
+            isDrawing = false;
+            if (currentPoints.length < 6) return;
+
+            const pixels = rasterizeStrokeTo28x28(currentPoints);
+            render28x28Preview(pixels);
+            renderPrediction(pixels);
+
+            if (chkAutoSave.checked) {
+                samples.push({ label: activeClass, pixels });
+                renderClassButtons();
+            }
+        }
+
+        drawCanvas.addEventListener('pointerup', finishStroke);
+        drawCanvas.addEventListener('pointercancel', finishStroke);
+
+        chkGuide.addEventListener('change', redrawCanvas);
+
+        document.getElementById('btn-clear').addEventListener('click', () => {
+            currentPoints = [];
+            redrawCanvas();
+        });
+
+        document.getElementById('btn-undo').addEventListener('click', () => {
+            if (samples.length > 0) {
+                samples.pop();
+                renderClassButtons();
+            }
+        });
+
+        document.getElementById('btn-reset-all').addEventListener('click', () => {
+            if (samples.length === 0) return;
+            if (!confirm(`確定清空全部 ${samples.length} 筆樣本嗎？`)) return;
+            samples.length = 0;
+            renderClassButtons();
+        });
+
+        document.getElementById('btn-export').addEventListener('click', () => {
+            if (samples.length === 0) {
+                alert('目前還沒有樣本，請先在左側畫布描繪符咒！');
+                return;
+            }
+            const header = ['label', ...Array.from({ length: 784 }, (_, i) => `p${i}`)].join(',');
+            const rows = samples.map((s) => {
+                const vals = Array.from(s.pixels, (v) => v.toFixed(4));
+                return `${s.label},${vals.join(',')}`;
+            });
+            const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'spell_dataset.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        renderClassButtons();
+        redrawCanvas();
+
+        const loaded = await loadSpellMlpModel('./model/spell_mlp.json');
+        const info = getSpellModelInfo();
+        if (loaded) {
+            modelStatusEl.style.color = 'var(--ok)';
+            modelStatusEl.textContent = `MLP 已載入（驗證準確率 ${(info.valAccuracy * 100).toFixed(1)}%）`;
+        } else {
+            modelStatusEl.style.color = 'var(--muted)';
+            modelStatusEl.textContent = '未偵測到 spell_mlp.json（僅採集模式）';
+        }
+    </script>
+</body>
+</html>

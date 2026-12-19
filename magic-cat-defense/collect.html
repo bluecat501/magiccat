@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>手勢資料集採集工具 · Magic Cat Defense</title>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <style>
+        :root {
+            --bg: #0f1219;
+            --panel: #171c26;
+            --border: rgba(255, 255, 255, 0.1);
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --danger: #fb7185;
+            --ok: #4ade80;
+            --warn: #fde047;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 24px;
+        }
+        .wrap {
+            max-width: 1080px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 860px) {
+            .wrap { grid-template-columns: 1fr; }
+        }
+        header {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        h1 { margin: 0; font-size: 1.35rem; font-weight: 600; }
+        .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+        }
+        .cam-box {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background: #080a0f;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        #preview {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+        }
+        #video { display: none; }
+        .rec-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            background: rgba(15, 18, 25, 0.82);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--muted);
+        }
+        .rec-badge.recording {
+            border-color: var(--danger);
+            color: #fecdd3;
+        }
+        .rec-badge.recording .dot {
+            background: var(--danger);
+            box-shadow: 0 0 10px var(--danger);
+        }
+        .hand-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            background: rgba(15, 18, 25, 0.82);
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+        .hand-badge.detected { color: var(--ok); border-color: rgba(74, 222, 128, 0.4); }
+        .cam-actions {
+            margin-top: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        button {
+            appearance: none;
+            border: 1px solid var(--border);
+            background: #222938;
+            color: var(--text);
+            padding: 10px 14px;
+            border-radius: 9px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, transform 0.08s;
+        }
+        button:hover { background: #2a3345; }
+        button:active { transform: translateY(1px); }
+        button.primary {
+            background: #0284c7;
+            border-color: #38bdf8;
+            color: #fff;
+        }
+        button.primary:hover { background: #0369a1; }
+        button.record-btn.active {
+            background: #be123c;
+            border-color: var(--danger);
+            color: #fff;
+        }
+        button.success {
+            background: #15803d;
+            border-color: var(--ok);
+            color: #fff;
+        }
+        button.success:hover { background: #166534; }
+        button.danger-ghost { color: #fda4af; }
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .section-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+            margin: 0 0 12px;
+        }
+        .class-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .class-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 13px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.02);
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .class-item:hover { background: rgba(255, 255, 255, 0.05); }
+        .class-item.selected {
+            border-color: var(--accent);
+            background: rgba(56, 189, 248, 0.12);
+        }
+        .class-left { display: flex; align-items: center; gap: 10px; }
+        .kbd {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.78rem;
+            padding: 2px 7px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--muted);
+        }
+        .class-name { font-weight: 600; font-size: 0.95rem; }
+        .class-desc { font-size: 0.8rem; color: var(--muted); }
+        .class-count {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-weight: 600;
+            font-size: 0.95rem;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .class-count.enough { color: var(--ok); background: rgba(74, 222, 128, 0.12); }
+
+        .summary {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: var(--muted);
+        }
+        .summary strong { color: var(--text); font-size: 1.05rem; }
+        .tips {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: rgba(56, 189, 248, 0.07);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+            font-size: 0.84rem;
+            line-height: 1.55;
+            color: #cbd5e1;
+        }
+        .tips ul { margin: 6px 0 0 18px; padding: 0; }
+        .export-row {
+            margin-top: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        a.back-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+        a.back-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <div>
+                <h1>手勢資料集採集工具（MediaPipe 21 點 → 42 維特徵）</h1>
+                <div class="sub">使用與遊戲完全相同的歸一化特徵，直接匯出 <code>gesture_dataset.csv</code> 給 PyTorch 訓練。</div>
+            </div>
+            <a class="back-link" href="./index.html">← 返回遊戲</a>
+        </header>
+
+        <section class="card">
+            <div class="cam-box">
+                <video id="video" playsinline muted></video>
+                <canvas id="preview" width="640" height="480"></canvas>
+                <div id="rec-badge" class="rec-badge">
+                    <span class="dot"></span>
+                    <span id="rec-text">待機中</span>
+                </div>
+                <div id="hand-badge" class="hand-badge">尚未偵測到手部</div>
+            </div>
+
+            <div class="cam-actions">
+                <button id="btn-cam" class="primary" type="button">開啟攝影機</button>
+                <button id="btn-record" class="record-btn" type="button" disabled>開始錄製（或按住 Space）</button>
+                <button id="btn-snap" type="button" disabled>截圖存證 PNG（報告用）</button>
+            </div>
+
+            <div class="tips">
+                <strong>採集建議（讓自訓模型更準）：</strong>
+                <ul>
+                    <li>每個手勢建議收集 <strong>300～500 筆</strong>（按住空白鍵約 12～18 秒即可）。</li>
+                    <li>錄製時慢慢<strong>換左右手、拉遠拉近、稍微傾斜手腕</strong>，泛化能力會好很多。</li>
+                    <li><code>NONE</code> 類別請錄「半彎、比讚、OK、放鬆過渡」等非招式手勢，可大幅減少誤觸。</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2 class="section-title">選擇手勢類別（快捷鍵 1～8）</h2>
+            <div id="class-list" class="class-list"></div>
+
+            <div class="summary">
+                <span>總樣本數</span>
+                <strong id="total-count">0</strong>
+            </div>
+
+            <div class="export-row">
+                <button id="btn-export" class="success" type="button" disabled>下載 gesture_dataset.csv</button>
+                <button id="btn-undo" type="button" disabled>復原上一批</button>
+                <button id="btn-clear-class" class="danger-ghost" type="button" disabled>清空目前類別</button>
+                <button id="btn-clear-all" class="danger-ghost" type="button" disabled>全部清空</button>
+            </div>
+        </section>
+    </div>
+
+    <script type="module">
+        import { extractHandFeatures } from './js/gesture.js';
+
+        const CLASSES = [
+            { id: 'POINT', name: 'POINT · 單指印 ☝️', desc: '普攻：只伸出食指', key: '1' },
+            { id: 'PEACE', name: 'PEACE · 劍指印 ✌️', desc: '普攻：伸出食指與中指', key: '2' },
+            { id: 'OK',    name: 'OK · 聚能環印 👌',  desc: '普攻：拇指食指成圓，其餘三指伸直', key: '3' },
+            { id: 'THUMB', name: 'THUMB · 比讚 👍',   desc: '普攻：大拇指伸直，四指握起', key: '4' },
+            { id: 'SHAKA', name: 'SHAKA · 比 6 🤙',   desc: '普攻：大拇指與小指伸直', key: '5' },
+            { id: 'FIST',  name: 'FIST · 握拳 ✊',    desc: 'Boss 專屬護盾（絕不出現在普攻）', key: '6' },
+            { id: 'PALM',  name: 'PALM · 張掌 🖐️',   desc: '雙手張掌觸發大招', key: '7' },
+            { id: 'NONE',  name: 'NONE · 其他負樣本', desc: '非招式過渡手勢（防誤觸）', key: '8' }
+        ];
+
+        const CONNECTIONS = [
+            [0, 1], [1, 2], [2, 3], [3, 4],
+            [0, 5], [5, 6], [6, 7], [7, 8],
+            [5, 9], [9, 10], [10, 11], [11, 12],
+            [9, 13], [13, 14], [14, 15], [15, 16],
+            [13, 17], [17, 18], [18, 19], [19, 20],
+            [0, 17]
+        ];
+
+        const videoEl = document.getElementById('video');
+        const canvasEl = document.getElementById('preview');
+        const ctx = canvasEl.getContext('2d');
+        const recBadge = document.getElementById('rec-badge');
+        const recText = document.getElementById('rec-text');
+        const handBadge = document.getElementById('hand-badge');
+        const classListEl = document.getElementById('class-list');
+        const totalCountEl = document.getElementById('total-count');
+        const btnCam = document.getElementById('btn-cam');
+        const btnRecord = document.getElementById('btn-record');
+        const btnSnap = document.getElementById('btn-snap');
+        const btnExport = document.getElementById('btn-export');
+        const btnUndo = document.getElementById('btn-undo');
+        const btnClearClass = document.getElementById('btn-clear-class');
+        const btnClearAll = document.getElementById('btn-clear-all');
+
+        let selectedClass = 'POINT';
+        let isRecording = false;
+        let isSpaceHeld = false;
+        let isRunning = false;
+        let sending = false;
+        let hands = null;
+        let samples = []; // { label, features }
+        let batchSizes = [];
+        let currentBatchAdded = 0;
+        let lastCaptureAt = 0;
+        const CAPTURE_INTERVAL_MS = 40; // ~25 samples/sec
+
+        function renderClassList() {
+            const counts = Object.fromEntries(CLASSES.map((c) => [c.id, 0]));
+            for (const s of samples) counts[s.label] = (counts[s.label] || 0) + 1;
+
+            classListEl.innerHTML = '';
+            for (const c of CLASSES) {
+                const div = document.createElement('div');
+                div.className = `class-item${c.id === selectedClass ? ' selected' : ''}`;
+                div.innerHTML = `
+                    <div class="class-left">
+                        <span class="kbd">${c.key}</span>
+                        <div>
+                            <div class="class-name">${c.name}</div>
+                            <div class="class-desc">${c.desc}</div>
+                        </div>
+                    </div>
+                    <span class="class-count${counts[c.id] >= 300 ? ' enough' : ''}">${counts[c.id]}</span>
+                `;
+                div.addEventListener('click', () => {
+                    selectedClass = c.id;
+                    renderClassList();
+                });
+                classListEl.appendChild(div);
+            }
+
+            totalCountEl.textContent = String(samples.length);
+            btnExport.disabled = samples.length === 0;
+            btnUndo.disabled = batchSizes.length === 0;
+            btnClearClass.disabled = counts[selectedClass] === 0;
+            btnClearAll.disabled = samples.length === 0;
+        }
+
+        function setRecording(next) {
+            if (!isRunning) return;
+            if (isRecording && !next && currentBatchAdded > 0) {
+                batchSizes.push(currentBatchAdded);
+                currentBatchAdded = 0;
+                renderClassList();
+            }
+            isRecording = next;
+            recBadge.classList.toggle('recording', isRecording);
+            recText.textContent = isRecording ? `錄製中：${selectedClass}` : '待機中';
+            btnRecord.classList.toggle('active', isRecording);
+            btnRecord.textContent = isRecording ? '停止錄製（放開 Space）' : '開始錄製（或按住 Space）';
+        }
+
+        function handleResults(results) {
+            const w = canvasEl.width;
+            const h = canvasEl.height;
+            const landmarksList = results.multiHandLandmarks || [];
+
+            ctx.save();
+            ctx.clearRect(0, 0, w, h);
+            ctx.translate(w, 0);
+            ctx.scale(-1, 1);
+            if (results.image) ctx.drawImage(results.image, 0, 0, w, h);
+
+            for (const lm of landmarksList) {
+                ctx.strokeStyle = isRecording ? '#fb7185' : '#38bdf8';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                for (const [a, b] of CONNECTIONS) {
+                    ctx.moveTo(lm[a].x * w, lm[a].y * h);
+                    ctx.lineTo(lm[b].x * w, lm[b].y * h);
+                }
+                ctx.stroke();
+
+                ctx.fillStyle = '#fde047';
+                for (const pt of lm) {
+                    ctx.beginPath();
+                    ctx.arc(pt.x * w, pt.y * h, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.restore();
+
+            if (landmarksList.length > 0) {
+                handBadge.textContent = `偵測到 ${landmarksList.length} 隻手`;
+                handBadge.classList.add('detected');
+
+                const now = performance.now();
+                if (isRecording && now - lastCaptureAt >= CAPTURE_INTERVAL_MS) {
+                    lastCaptureAt = now;
+                    for (const lm of landmarksList) {
+                        samples.push({
+                            label: selectedClass,
+                            features: extractHandFeatures(lm)
+                        });
+                        currentBatchAdded++;
+                    }
+                    renderClassList();
+                }
+            } else {
+                handBadge.textContent = '尚未偵測到手部';
+                handBadge.classList.remove('detected');
+            }
+        }
+
+        async function startCamera() {
+            if (isRunning) return;
+            btnCam.disabled = true;
+            btnCam.textContent = '啟動中…';
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+                    audio: false
+                });
+                videoEl.srcObject = stream;
+                await videoEl.play();
+
+                hands = new window.Hands({
+                    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+                });
+                hands.setOptions({
+                    maxNumHands: 2,
+                    modelComplexity: 1,
+                    minDetectionConfidence: 0.65,
+                    minTrackingConfidence: 0.6
+                });
+                hands.onResults(handleResults);
+
+                isRunning = true;
+                btnCam.textContent = '攝影機已開啟';
+                btnRecord.disabled = false;
+                btnSnap.disabled = false;
+
+                const pump = async () => {
+                    if (!isRunning) return;
+                    if (!sending && videoEl.readyState >= 2) {
+                        sending = true;
+                        try {
+                            await hands.send({ image: videoEl });
+                        } catch (_) {}
+                        sending = false;
+                    }
+                    requestAnimationFrame(pump);
+                };
+                requestAnimationFrame(pump);
+            } catch (err) {
+                btnCam.disabled = false;
+                btnCam.textContent = '重新開啟攝影機';
+                alert('攝影機啟動失敗：' + err.message);
+            }
+        }
+
+        btnCam.addEventListener('click', startCamera);
+        btnRecord.addEventListener('click', () => setRecording(!isRecording));
+
+        btnSnap.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = `gesture_${selectedClass.toLowerCase()}_${Date.now()}.png`;
+            link.href = canvasEl.toDataURL('image/png');
+            link.click();
+        });
+
+        btnExport.addEventListener('click', () => {
+            const header = ['label', ...Array.from({ length: 42 }, (_, i) => `f${i}`)].join(',');
+            const rows = samples.map((s) =>
+                [s.label, ...s.features.map((v) => v.toFixed(6))].join(',')
+            );
+            const csv = [header, ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'gesture_dataset.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        btnUndo.addEventListener('click', () => {
+            const n = batchSizes.pop();
+            if (n) {
+                samples.splice(-n, n);
+                renderClassList();
+            }
+        });
+
+        btnClearClass.addEventListener('click', () => {
+            if (!confirm(`確定清空 ${selectedClass} 的所有樣本？`)) return;
+            samples = samples.filter((s) => s.label !== selectedClass);
+            batchSizes = [];
+            renderClassList();
+        });
+
+        btnClearAll.addEventListener('click', () => {
+            if (!confirm('確定清空全部資料？')) return;
+            samples = [];
+            batchSizes = [];
+            renderClassList();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            const hit = CLASSES.find((c) => c.key === e.key);
+            if (hit) {
+                selectedClass = hit.id;
+                renderClassList();
+                return;
+            }
+            if (e.code === 'Space' && !e.repeat && isRunning) {
+                e.preventDefault();
+                isSpaceHeld = true;
+                setRecording(true);
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space' && isSpaceHeld) {
+                e.preventDefault();
+                isSpaceHeld = false;
+                setRecording(false);
+            }
+        });
+
+        renderClassList();
+    </script>
+</body>
+</html>

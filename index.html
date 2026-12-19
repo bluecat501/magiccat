@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>Magic Cat Academy - 奧義大招防禦戰</title>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+    <script src="audio.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #0b0c10;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            color: #fff;
+        }
+
+        #game_canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle at 50% 50%, #1f2833 0%, #0b0c10 100%);
+        }
+
+        /* 頂部操作指示看板 */
+        .target-banner {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(11, 12, 16, 0.85);
+            border: 2px solid #ff9900;
+            border-radius: 30px;
+            padding: 10px 25px;
+            font-size: 17px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 10;
+            box-shadow: 0 4px 20px rgba(255, 153, 0, 0.4);
+        }
+        .target-banner span.defense { color: #00ffcc; }
+        .target-banner span.attack { color: #ffcc00; }
+        .target-banner span.ultimate { color: #ff3366; }
+
+        /* 左上角 HUD */
+        .hud-left {
+            position: absolute;
+            top: 25px;
+            left: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 10;
+        }
+        .hud-left .score-box {
+            font-size: 28px;
+            font-weight: 800;
+            color: #ffcc00;
+            text-shadow: 0 0 10px rgba(255, 204, 0, 0.6);
+        }
+        .hud-left .hp-box {
+            font-size: 26px;
+            letter-spacing: 4px;
+        }
+
+        /* 右上角音樂按鈕 */
+        .audio-toggle-btn {
+            position: absolute;
+            top: 20px;
+            right: 25px;
+            background: rgba(18, 20, 29, 0.85);
+            border: 2px solid #00ffcc;
+            color: #00ffcc;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 30;
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.3);
+            transition: all 0.2s;
+        }
+
+        /* 底部中央：圓形大招充能儀表 (SVG 環狀進度條) */
+        .ult-container {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 130px;
+            height: 130px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 25;
+        }
+        .ult-svg {
+            transform: rotate(-90deg);
+            width: 120px;
+            height: 120px;
+        }
+        .ult-circle-bg {
+            fill: rgba(11, 15, 25, 0.8);
+            stroke: rgba(255, 255, 255, 0.15);
+            stroke-width: 10;
+        }
+        .ult-circle-bar {
+            fill: none;
+            stroke: #00ffcc;
+            stroke-width: 10;
+            stroke-linecap: round;
+            stroke-dasharray: 314; /* 2 * PI * r (r=50) */
+            stroke-dashoffset: 314;
+            transition: stroke-dashoffset 0.25s ease, stroke 0.3s;
+        }
+        .ult-content {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .ult-icon { font-size: 32px; filter: drop-shadow(0 0 6px #00ffcc); }
+        .ult-text { font-size: 13px; font-weight: 800; color: #00ffcc; margin-top: 2px; }
+
+        /* 大招滿能爆氣特效 */
+        .ult-ready .ult-circle-bar {
+            stroke: #ff0055;
+            filter: drop-shadow(0 0 12px #ff0055);
+        }
+        .ult-ready .ult-icon {
+            animation: pulse-ult 0.8s infinite alternate;
+        }
+        @keyframes pulse-ult {
+            from { transform: scale(1); filter: drop-shadow(0 0 8px #ff0055); }
+            to { transform: scale(1.25); filter: drop-shadow(0 0 20px #ffcc00); }
+        }
+        .ult-ready .ult-text { color: #ffcc00; font-size: 14px; text-shadow: 0 0 8px #ff0055; }
+
+        /* 右下角 PIP 鏡頭 */
+        .webcam-pip {
+            position: absolute;
+            bottom: 25px;
+            right: 25px;
+            width: 230px;
+            height: 172px;
+            border: 3px solid #00ffcc;
+            border-radius: 16px;
+            object-fit: cover;
+            transform: scaleX(-1);
+            box-shadow: 0 8px 25px rgba(0, 255, 204, 0.4);
+            background: #000;
+            z-index: 20;
+        }
+
+        .action-tag {
+            position: absolute;
+            bottom: 205px;
+            right: 25px;
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid #ff9900;
+            color: #ff9900;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            z-index: 20;
+        }
+
+        video { display: none; }
+    </style>
+</head>
+<body>
+
+    <button id="bgm-btn" class="audio-toggle-btn" onclick="toggleAudio()">🔊 音樂：開</button>
+
+    <div class="target-banner">
+        <span>🛡️ 結界：<span class="defense">🖐️ 手掌張開</span></span>
+        <span>|</span>
+        <span>⚔️ 普攻：<span class="attack">☝️ 食指劃陣 (積攢大招)</span></span>
+        <span>|</span>
+        <span>💥 奧義：<span class="ultimate">兩隻手同時出現 / 握拳 (全屏清場)</span></span>
+    </div>
+
+    <div class="hud-left">
+        <div class="score-box">SCORE: <span id="score">0</span></div>
+        <div class="hp-box" id="hp">❤️❤️❤️</div>
+    </div>
+
+    <!-- 底部圓形大招充能環 -->
+    <div class="ult-container" id="ult-box">
+        <svg class="ult-svg">
+            <circle class="ult-circle-bg" cx="60" cy="60" r="50"></circle>
+            <circle id="ult-progress" class="ult-circle-bar" cx="60" cy="60" r="50"></circle>
+        </svg>
+        <div class="ult-content">
+            <div class="ult-icon" id="ult-icon">⚡</div>
+            <div class="ult-text" id="ult-label">0%</div>
+        </div>
+    </div>
+
+    <div class="action-tag" id="action-tag">狀態：等待手部進入...</div>
+    <video id="webcam" width="230" height="172" autoplay playsinline></video>
+    <canvas id="pip_canvas" class="webcam-pip" width="230" height="172"></canvas>
+
+    <canvas id="game_canvas"></canvas>
+
+    <script>
+        // 音訊開關
+        function toggleAudio() {
+            const muted = AudioManager.toggleMute();
+            const btn = document.getElementById('bgm-btn');
+            btn.innerText = muted ? "🔇 音樂：靜音" : "🔊 音樂：開";
+            btn.style.borderColor = muted ? "#ff6b6b" : "#00ffcc";
+            btn.style.color = muted ? "#ff6b6b" : "#00ffcc";
+        }
+        window.addEventListener('click', () => AudioManager.startBGM(), { once: true });
+
+        // 畫布與變數
+        const videoElement = document.getElementById('webcam');
+        const gameCanvas = document.getElementById('game_canvas');
+        const gameCtx = gameCanvas.getContext('2d');
+        const pipCanvas = document.getElementById('pip_canvas');
+        const pipCtx = pipCanvas.getContext('2d');
+
+        const scoreSpan = document.getElementById('score');
+        const hpDiv = document.getElementById('hp');
+        const actionTag = document.getElementById('action-tag');
+        const ultProgress = document.getElementById('ult-progress');
+        const ultBox = document.getElementById('ult-box');
+        const ultLabel = document.getElementById('ult-label');
+        const ultIcon = document.getElementById('ult-icon');
+
+        let score = 0;
+        let hp = 3;
+        let ultEnergy = 0; // 0 ~ 100
+        const MAX_ULT = 100;
+
+        function resizeCanvas() {
+            gameCanvas.width = window.innerWidth;
+            gameCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        let slashTrail = [];
+        let ghosts = [
+            { x: window.innerWidth + 100, y: window.innerHeight * 0.35, speed: 2.8, radius: 45 },
+            { x: window.innerWidth + 350, y: window.innerHeight * 0.55, speed: 2.2, radius: 45 },
+            { x: window.innerWidth + 600, y: window.innerHeight * 0.70, speed: 3.1, radius: 45 }
+        ];
+
+        let isShieldActive = false;
+        let isSlashing = false;
+        let isUltReady = false;
+
+        // 全螢幕大招閃光動畫倒數計時
+        let screenShakeTimer = 0;
+        let ultFlashAlpha = 0;
+
+        // 更新能量環 UI
+        function updateUltUI() {
+            const circumference = 2 * Math.PI * 50; // 約 314
+            const offset = circumference - (ultEnergy / 100) * circumference;
+            ultProgress.style.strokeDashoffset = offset;
+            
+            if (ultEnergy >= MAX_ULT) {
+                isUltReady = true;
+                ultBox.classList.add('ult-ready');
+                ultLabel.innerText = "READY!";
+                ultIcon.innerText = "🔥";
+            } else {
+                isUltReady = false;
+                ultBox.classList.remove('ult-ready');
+                ultLabel.innerText = Math.floor(ultEnergy) + "%";
+                ultIcon.innerText = "⚡";
+            }
+        }
+
+        // 手部判定（支援雙手或單手動作）
+        function analyzeHands(multiLandmarks) {
+            // 若大招已滿，且偵測到雙手（或單手握拳），觸發大招
+            if (isUltReady) {
+                if (multiLandmarks.length >= 2) {
+                    return { mode: "ULTIMATE" };
+                }
+                // 單手判定：五指皆未伸直（握拳）
+                const lm = multiLandmarks[0];
+                const fingersExtended = [
+                    lm[8].y < lm[6].y,
+                    lm[12].y < lm[10].y,
+                    lm[16].y < lm[14].y,
+                    lm[20].y < lm[18].y
+                ].filter(Boolean).length;
+                if (fingersExtended === 0) {
+                    return { mode: "ULTIMATE" };
+                }
+            }
+
+            // 單手普通戰鬥手勢
+            const lm = multiLandmarks[0];
+            const indexExt = lm[8].y < lm[6].y;
+            const middleExt = lm[12].y < lm[10].y;
+            const ringExt = lm[16].y < lm[14].y;
+            const pinkyExt = lm[20].y < lm[18].y;
+            const extCount = [indexExt, middleExt, ringExt, pinkyExt].filter(Boolean).length;
+
+            if (extCount >= 3) {
+                return { mode: "SHIELD" };
+            } else if (indexExt && !ringExt && !pinkyExt) {
+                const fingerX = (1 - lm[8].x) * gameCanvas.width;
+                const fingerY = lm[8].y * gameCanvas.height;
+                return { mode: "SLASH", x: fingerX, y: fingerY };
+            }
+            return { mode: "IDLE" };
+        }
+
+        // 觸發終極大招釋放
+        function castUltimate() {
+            ultEnergy = 0;
+            updateUltUI();
+            screenShakeTimer = 25;
+            ultFlashAlpha = 0.85;
+
+            // 播放超強大招音效（連續音波）
+            AudioManager.playSlashSFX();
+            setTimeout(() => AudioManager.playShieldSFX(), 80);
+            setTimeout(() => AudioManager.playSlashSFX(), 160);
+
+            // 秒殺全場所有幽靈
+            ghosts.forEach(g => {
+                score += 300;
+                resetGhost(g);
+            });
+            scoreSpan.innerText = score;
+        }
+
+        function onResults(results) {
+            // 1. PIP 渲染
+            pipCtx.save();
+            pipCtx.clearRect(0, 0, pipCanvas.width, pipCanvas.height);
+            pipCtx.scale(-1, 1);
+            pipCtx.drawImage(results.image, -pipCanvas.width, 0, pipCanvas.width, pipCanvas.height);
+            pipCtx.restore();
+
+            // 2. 姿勢判定
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const action = analyzeHands(results.multiHandLandmarks);
+                
+                if (action.mode === "ULTIMATE") {
+                    castUltimate();
+                    actionTag.innerText = "💥 奧義爆發！萬劍歸宗！";
+                    actionTag.style.color = "#ff0055";
+                    actionTag.style.borderColor = "#ff0055";
+                } else if (action.mode === "SHIELD") {
+                    isShieldActive = true;
+                    isSlashing = false;
+                    actionTag.innerText = "🛡️ 結界展開 (防禦中)";
+                    actionTag.style.color = "#00ffcc";
+                    actionTag.style.borderColor = "#00ffcc";
+                } else if (action.mode === "SLASH") {
+                    isShieldActive = false;
+                    isSlashing = true;
+                    actionTag.innerText = "⚔️ 普攻劃陣 (充能中)";
+                    actionTag.style.color = "#ffcc00";
+                    actionTag.style.borderColor = "#ffcc00";
+                    slashTrail.push({ x: action.x, y: action.y, life: 18 });
+                } else {
+                    isShieldActive = false;
+                    isSlashing = false;
+                    actionTag.innerText = isUltReady ? "🔥 大招就緒！快比雙手釋放！" : "👀 待命中...";
+                    actionTag.style.color = isUltReady ? "#ff0055" : "#aaa";
+                    actionTag.style.borderColor = isUltReady ? "#ff0055" : "#666";
+                }
+            } else {
+                isShieldActive = false;
+                isSlashing = false;
+                actionTag.innerText = "⏳ 鏡頭未見手部";
+            }
+
+            // 3. 畫面繪製與全屏震動
+            gameCtx.save();
+            if (screenShakeTimer > 0) {
+                const shakeX = (Math.random() - 0.5) * 16;
+                const shakeY = (Math.random() - 0.5) * 16;
+                gameCtx.translate(shakeX, shakeY);
+                screenShakeTimer--;
+            }
+
+            gameCtx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+            const catX = 150;
+            const catY = gameCanvas.height * 0.55;
+
+            // 劍氣軌跡渲染
+            if (slashTrail.length > 1) {
+                gameCtx.save();
+                for (let i = 1; i < slashTrail.length; i++) {
+                    const p1 = slashTrail[i - 1];
+                    const p2 = slashTrail[i];
+                    gameCtx.beginPath();
+                    gameCtx.moveTo(p1.x, p1.y);
+                    gameCtx.lineTo(p2.x, p2.y);
+                    gameCtx.strokeStyle = `rgba(255, 204, 0, ${p2.life / 18})`;
+                    gameCtx.lineWidth = (p2.life / 18) * 14;
+                    gameCtx.lineCap = "round";
+                    gameCtx.shadowColor = "#ff9900";
+                    gameCtx.shadowBlur = 15;
+                    gameCtx.stroke();
+                }
+                gameCtx.restore();
+            }
+
+            for (let i = slashTrail.length - 1; i >= 0; i--) {
+                slashTrail[i].life--;
+                if (slashTrail[i].life <= 0) slashTrail.splice(i, 1);
+            }
+
+            // 幽靈更新與碰撞
+            ghosts.forEach(ghost => {
+                ghost.x -= ghost.speed;
+
+                // 普攻命中：消滅幽靈並充能 +25%
+                if (isSlashing && slashTrail.length > 0) {
+                    const latestPoint = slashTrail[slashTrail.length - 1];
+                    const dist = Math.hypot(latestPoint.x - ghost.x, latestPoint.y - ghost.y);
+                    if (dist < ghost.radius + 25) {
+                        score += 150;
+                        scoreSpan.innerText = score;
+                        AudioManager.playSlashSFX();
+
+                        // 充能成長
+                        ultEnergy = Math.min(MAX_ULT, ultEnergy + 25);
+                        updateUltUI();
+
+                        resetGhost(ghost);
+                    }
+                }
+
+                // 護盾與受傷
+                if (ghost.x < catX + 70) {
+                    if (isShieldActive) {
+                        score += 50;
+                        scoreSpan.innerText = score;
+                        AudioManager.playShieldSFX();
+                        resetGhost(ghost);
+                    } else {
+                        hp -= 1;
+                        hpDiv.innerText = "❤️".repeat(Math.max(0, hp));
+                        AudioManager.playHurtSFX();
+                        resetGhost(ghost);
+                        if (hp <= 0) {
+                            alert(`🧙 學院防線失守！\n你的修煉結算得分為: ${score}`);
+                            hp = 3;
+                            score = 0;
+                            ultEnergy = 0;
+                            updateUltUI();
+                            scoreSpan.innerText = score;
+                            hpDiv.innerText = "❤️❤️❤️";
+                        }
+                    }
+                }
+
+                drawGhost(ghost.x, ghost.y, ghost.radius);
+            });
+
+            drawCat(catX, catY);
+
+            // 護盾光芒
+            if (isShieldActive) {
+                gameCtx.save();
+                gameCtx.beginPath();
+                gameCtx.arc(catX + 50, catY, 95, -Math.PI / 2.3, Math.PI / 2.3);
+                gameCtx.strokeStyle = "#00ffcc";
+                gameCtx.lineWidth = 12;
+                gameCtx.shadowColor = "#00ffcc";
+                gameCtx.shadowBlur = 30;
+                gameCtx.stroke();
+                gameCtx.restore();
+            }
+
+            // 大招全屏閃光特效
+            if (ultFlashAlpha > 0) {
+                gameCtx.fillStyle = `rgba(255, 204, 0, ${ultFlashAlpha})`;
+                gameCtx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+                ultFlashAlpha -= 0.04;
+            }
+
+            gameCtx.restore();
+        }
+
+        function resetGhost(g) {
+            g.x = gameCanvas.width + Math.random() * 250 + 100;
+            g.y = Math.random() * (gameCanvas.height * 0.5) + (gameCanvas.height * 0.25);
+            g.speed = 2.4 + Math.random() * 1.6;
+        }
+
+        function drawGhost(x, y, radius) {
+            gameCtx.save();
+            gameCtx.translate(x, y);
+            gameCtx.beginPath();
+            gameCtx.arc(0, -10, radius, Math.PI, 0, false);
+            gameCtx.quadraticCurveTo(radius, radius * 0.8, radius * 0.6, radius);
+            gameCtx.quadraticCurveTo(0, radius * 0.5, -radius * 0.6, radius);
+            gameCtx.quadraticCurveTo(-radius, radius * 0.8, -radius, -10);
+            gameCtx.fillStyle = "rgba(195, 140, 255, 0.85)";
+            gameCtx.shadowColor = "#a64aff";
+            gameCtx.shadowBlur = 20;
+            gameCtx.fill();
+
+            gameCtx.fillStyle = "#fff";
+            gameCtx.beginPath();
+            gameCtx.arc(-12, -10, 5, 0, Math.PI * 2);
+            gameCtx.arc(12, -10, 5, 0, Math.PI * 2);
+            gameCtx.fill();
+            gameCtx.restore();
+        }
+
+        function drawCat(x, y) {
+            gameCtx.save();
+            gameCtx.translate(x, y);
+            gameCtx.fillStyle = "#1a1a24";
+            gameCtx.beginPath();
+            gameCtx.ellipse(0, 0, 55, 65, 0, 0, Math.PI * 2);
+            gameCtx.fill();
+            gameCtx.strokeStyle = isUltReady ? "#ff0055" : "#ff9900";
+            gameCtx.lineWidth = isUltReady ? 5 : 3;
+            gameCtx.stroke();
+
+            // 貓耳
+            gameCtx.fillStyle = "#1a1a24";
+            gameCtx.beginPath();
+            gameCtx.moveTo(-45, -35); gameCtx.lineTo(-70, -80); gameCtx.lineTo(-15, -60);
+            gameCtx.moveTo(15, -60); gameCtx.lineTo(70, -80); gameCtx.lineTo(45, -35);
+            gameCtx.fill();
+            gameCtx.stroke();
+
+            // 貓眼：大招就緒時眼冒紅光
+            gameCtx.fillStyle = isUltReady ? "#ff0055" : (isShieldActive ? "#00ffcc" : "#ffcc00");
+            gameCtx.beginPath();
+            gameCtx.arc(-18, -15, 10, 0, Math.PI * 2);
+            gameCtx.arc(18, -15, 10, 0, Math.PI * 2);
+            gameCtx.fill();
+            gameCtx.fillStyle = "#000";
+            gameCtx.beginPath();
+            gameCtx.arc(-18, -15, 4, 0, Math.PI * 2);
+            gameCtx.arc(18, -15, 4, 0, Math.PI * 2);
+            gameCtx.fill();
+
+            gameCtx.restore();
+        }
+
+        // 初始化 MediaPipe (開啟雙手追蹤)
+        const hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        hands.setOptions({
+            maxNumHands: 2, // 允許雙手辨識以支援大招釋放
+            modelComplexity: 1,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+
+        hands.onResults(onResults);
+
+        const camera = new Camera(videoElement, {
+            onFrame: async () => {
+                await hands.send({ image: videoElement });
+            },
+            width: 640,
+            height: 480
+        });
+        camera.start();
+        updateUltUI();
+    </script>
+</body>
+</html>

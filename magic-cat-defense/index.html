@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Magic Cat Defense</title>
+
+    <!-- Google Fonts: Cinzel, Cormorant Garamond, Newsreader, Instrument Sans, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" />
+
+    <!-- MediaPipe Hands & Camera Utils CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <link rel="stylesheet" href="style.css?v=15" />
+</head>
+<body>
+    <!-- Main game canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Bullet time vignette & countdown banner -->
+    <div id="bullet-time-overlay" class="bullet-time-overlay hidden" aria-hidden="true">
+        <div class="bullet-time-vignette"></div>
+        <div class="ult-banner">
+            <div class="ult-banner-meta">
+                <span class="ult-mode-label" data-i18n="ultModeLabel">Bullet time · 0.08x</span>
+                <span id="ult-timer-text" class="ult-timer-text">3.5s</span>
+            </div>
+            <div id="ult-rune-name" class="ult-rune-name">Pentagram Seal</div>
+            <div class="ult-instruction" data-i18n="ultInstruction">Hold left click to start timer &amp; trace the rune in one stroke</div>
+            <div class="ult-timer-track">
+                <div id="ult-timer-fill" class="ult-timer-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Spell accuracy grade banner -->
+    <div id="grade-banner" class="grade-banner hidden" aria-live="polite">
+        <div id="grade-title" class="grade-title">Perfect</div>
+        <div id="grade-sub" class="grade-sub">Perfect · 96%</div>
+        <div id="grade-metrics" class="grade-metrics">Coverage 98% · Precision 95% · Order 94%</div>
+    </div>
+
+    <!-- In-game HUD (Storybook Frameless Design) -->
+    <div id="hud-layer" class="hud-layer hidden">
+        <header class="hud-top-bar">
+            <!-- Top-left: frameless Score, Stage, ornamental divider, Hearts -->
+            <div class="hud-top-left">
+                <div class="score-row">
+                    <span class="score-label" data-i18n="hudScoreLabel">Score</span>
+                    <span id="hud-score" class="score-value">0</span>
+                </div>
+                <div class="meta-row">
+                    <span id="hud-wave" class="meta-wave">Stage 1 · Moonlit Cloister</span>
+                    <span id="hud-progress" class="meta-progress">Wave 1 / 3</span>
+                    <span id="hud-combo" class="meta-combo hidden">0 combo</span>
+                </div>
+                <div class="hud-ornament-divider" aria-hidden="true">
+                    <span class="hud-divider-line"></span>
+                    <span class="hud-divider-diamond"></span>
+                    <span class="hud-divider-line"></span>
+                </div>
+                <div id="hud-hp" class="hp-row" aria-label="Health"></div>
+            </div>
+
+            <!-- Upper-sky centered Boss HP Bar (visible only in BOSS_STAGE) -->
+            <div id="boss-hp-container" class="boss-hp-container hidden" aria-live="polite">
+                <div class="boss-hp-header">
+                    <span class="boss-hp-ornament" aria-hidden="true">──◇</span>
+                    <span id="boss-hp-name" class="boss-hp-name">Ward Wraith</span>
+                    <span class="boss-hp-ornament" aria-hidden="true">◇──</span>
+                </div>
+                <div class="boss-hp-track">
+                    <div id="boss-hp-fill" class="boss-hp-fill" style="width: 100%;"></div>
+                </div>
+                <div id="boss-hp-value" class="boss-hp-value">4 / 4</div>
+            </div>
+
+            <!-- Top-right: frameless Camera Orb status, Pause, Sound -->
+            <div class="hud-top-right">
+                <div id="cam-status-pill" class="hud-cam-indicator" data-status="loading">
+                    <span class="hud-cam-orb" aria-hidden="true"></span>
+                    <span id="cam-status-text" class="hud-cam-text" data-i18n="camDetecting">Detecting Camera</span>
+                </div>
+                <button id="btn-pause" class="hud-action-btn" type="button" aria-pressed="false" title="Pause game">
+                    <svg id="icon-pause" class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="9" y1="5" x2="9" y2="19"></line>
+                        <line x1="15" y1="5" x2="15" y2="19"></line>
+                    </svg>
+                    <svg id="icon-play" class="ui-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="7 5 19 12 7 19 7 5"></polygon>
+                    </svg>
+                    <span id="pause-label">Pause</span>
+                </button>
+                <button id="btn-mute" class="hud-action-btn" type="button" aria-pressed="false">
+                    <svg id="icon-sound-on" class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                    <svg id="icon-sound-off" class="ui-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                    <span id="mute-label">Sound</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Bottom-left: webcam hand-tracking preview -->
+        <div id="webcam-box" class="webcam-box hidden">
+            <video id="webcam-video" playsinline muted class="hidden-video"></video>
+            <canvas id="webcam-preview" width="200" height="150"></canvas>
+            <div class="webcam-caption" data-i18n="webcamCaption">Tracking · Open both palms for ult</div>
+        </div>
+
+        <!-- Bottom-right: Storybook Mana Crystal Orb ultimate gauge -->
+        <button id="ult-gauge-btn" class="mana-orb" type="button" title="At 100% charge, open both palms or click to cast">
+            <div class="mana-orb-glass" aria-hidden="true">
+                <div id="ult-orb-fill" class="mana-orb-fill" style="--charge: 0%;">
+                    <div class="mana-orb-wave"></div>
+                </div>
+                <div class="mana-orb-specular"></div>
+            </div>
+            <div class="mana-orb-inner">
+                <div id="ult-percent" class="mana-orb-percent">0%</div>
+                <div id="ult-hint" class="mana-orb-label">Charge</div>
+            </div>
+        </button>
+    </div>
+
+    <!-- Main menu & Stage select (MENU) -->
+    <div id="menu-overlay" class="modal-overlay hk-title-overlay hk-menu-root">
+        <div class="hk-hero-bg" aria-hidden="true"></div>
+        <div class="hk-particles" aria-hidden="true">
+            <span class="hk-mote" style="--x:12%; --d:14s; --delay:-2s; --s:3px;"></span>
+            <span class="hk-mote" style="--x:24%; --d:18s; --delay:-8s; --s:2px;"></span>
+            <span class="hk-mote" style="--x:36%; --d:15s; --delay:-4s; --s:4px;"></span>
+            <span class="hk-mote" style="--x:48%; --d:20s; --delay:-11s; --s:2.5px;"></span>
+            <span class="hk-mote" style="--x:61%; --d:16s; --delay:-6s; --s:3px;"></span>
+            <span class="hk-mote" style="--x:73%; --d:19s; --delay:-14s; --s:2px;"></span>
+            <span class="hk-mote" style="--x:84%; --d:15s; --delay:-3s; --s:3.5px;"></span>
+            <span class="hk-mote" style="--x:19%; --d:22s; --delay:-16s; --s:2px;"></span>
+            <span class="hk-mote" style="--x:55%; --d:17s; --delay:-9s; --s:3px;"></span>
+            <span class="hk-mote" style="--x:91%; --d:21s; --delay:-12s; --s:2.5px;"></span>
+        </div>
+
+        <!-- Screen 1: Title screen (Hollow Knight inspired) -->
+        <section id="menu-home-view" class="hk-view hk-home-view" aria-label="Title screen">
+            <div class="hk-logo-lockup">
+                <!-- Top filigree crest -->
+                <svg class="hk-crest hk-crest-top" viewBox="0 0 360 34" fill="none" aria-hidden="true">
+                    <path d="M52 24 C105 24, 134 22, 162 12 C170 9, 176 7, 180 4 C184 7, 190 9, 198 12 C226 22, 255 24, 308 24" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                    <path d="M120 22 C136 12, 152 12, 164 20" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+                    <path d="M240 22 C224 12, 208 12, 196 20" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+                    <path d="M150 24 C156 28, 166 28, 174 22 M210 24 C204 28, 194 28, 186 22" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <path d="M180 9 L185 17 L180 25 L175 17 Z" fill="currentColor"/>
+                    <circle cx="136" cy="18" r="1.8" fill="currentColor"/>
+                    <circle cx="224" cy="18" r="1.8" fill="currentColor"/>
+                </svg>
+
+                <h1 class="hk-game-title" data-i18n="menuTitle">Magic Cat Defense</h1>
+
+                <!-- Bottom filigree crest with crescent emblem -->
+                <svg class="hk-crest hk-crest-bottom" viewBox="0 0 420 52" fill="none" aria-hidden="true">
+                    <path d="M28 12 C98 12, 136 14, 166 22 C173 24, 177 28, 184 32 M392 12 C322 12, 284 14, 254 22 C247 24, 243 28, 236 32" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                    <path d="M74 12 C62 12, 54 22, 66 26 C76 29, 86 20, 98 18 C124 14, 152 26, 176 36" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+                    <path d="M346 12 C358 12, 366 22, 354 26 C344 29, 334 20, 322 18 C296 14, 268 26, 244 36" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+                    <path d="M142 26 C152 36, 168 42, 188 40 M278 26 C268 36, 252 42, 232 40" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <!-- Central arcane emblem -->
+                    <path d="M210 10 L224 26 L210 44 L196 26 Z" stroke="currentColor" stroke-width="1.35"/>
+                    <path d="M213 18 A8.5 8.5 0 1 0 213 34 A6.5 6.5 0 1 1 213 18 Z" fill="currentColor"/>
+                    <circle cx="116" cy="21" r="1.8" fill="currentColor"/>
+                    <circle cx="304" cy="21" r="1.8" fill="currentColor"/>
+                </svg>
+            </div>
+
+            <nav class="hk-nav-list" aria-label="Main menu">
+                <button id="btn-start" class="hk-nav-btn active" type="button" data-menu-action="start">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnStart">Start Game</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+
+                <button id="btn-howto" class="hk-nav-btn" type="button" data-menu-action="howto">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnHowto">How to Play</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+
+                <button id="btn-cam-test" class="hk-nav-btn" type="button" data-menu-action="camtest">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnCamTest">Camera Test</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+
+                <button id="btn-settings" class="hk-nav-btn" type="button" data-menu-action="settings">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnSettings">Settings</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+            </nav>
+
+            <!-- Quiet bottom-left metadata -->
+            <div class="hk-corner-left">
+                <div class="hk-corner-seals" aria-hidden="true">
+                    <span class="hk-seal-dot"></span>
+                    <span class="hk-seal-dot"></span>
+                    <span class="hk-seal-dot"></span>
+                </div>
+                <div id="menu-best-score" class="best-score-note">Best score: 0</div>
+            </div>
+        </section>
+
+        <!-- Screen 2: Stage Selection (opens after Start Game, inspired by Hollow Knight Select Profile) -->
+        <section id="menu-stage-view" class="hk-view hk-stage-view hidden" aria-label="Select stage">
+            <header class="hk-stage-header">
+                <h2 class="hk-stage-heading" data-i18n="selectStageTitle">Select Stage</h2>
+                <svg class="hk-stage-divider" viewBox="0 0 440 28" fill="none" aria-hidden="true">
+                    <path d="M14 14 L172 14 C188 14, 196 4, 212 14 C216 16, 220 20, 220 24 C220 20, 224 16, 228 14 C244 4, 252 14, 268 14 L426 14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                    <path d="M148 14 C156 6, 170 6, 178 14 C170 22, 158 22, 152 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <path d="M292 14 C284 6, 270 6, 262 14 C270 22, 282 22, 288 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <path d="M220 5 L226 14 L220 23 L214 14 Z" fill="currentColor"/>
+                </svg>
+            </header>
+
+            <div class="hk-stage-slots" role="list" aria-label="Available stages">
+                <button class="hk-stage-slot active" type="button" data-stage-index="0" style="--slot-index: 0;">
+                    <svg class="hk-slot-pointer hk-slot-pointer-left" viewBox="0 0 24 16" fill="none" aria-hidden="true">
+                        <path d="M2 8 L12 2.5 L10 8 L12 13.5 Z" fill="currentColor"/>
+                        <path d="M13 8 L22 4.5 C19.5 6.8, 19.5 9.2, 22 11.5 Z" fill="currentColor" fill-opacity="0.5"/>
+                    </svg>
+                    <div class="hk-slot-rule" aria-hidden="true">
+                        <svg class="hk-slot-curl" viewBox="0 0 72 34" fill="none">
+                            <path d="M72 6 L28 6 C14 6, 6 14, 8 24 C9 29, 14 31, 17 28 C12 25, 13 17, 22 13 C30 10, 42 10, 56 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                            <path d="M24 6 C18 2, 11 4, 8 10" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                        </svg>
+                        <span class="hk-slot-line"></span>
+                    </div>
+                    <div class="hk-slot-body">
+                        <span class="hk-slot-num">1.</span>
+                        <div class="hk-slot-info">
+                            <span class="hk-slot-name" data-i18n="stage1Name">Moonlit Cloister</span>
+                            <span class="hk-slot-meta" data-i18n="stage1Meta">2 Seals · 3 Waves (11 Ghosts) · Boss: Ward Wraith</span>
+                        </div>
+                    </div>
+                    <svg class="hk-slot-pointer hk-slot-pointer-right" viewBox="0 0 24 16" fill="none" aria-hidden="true">
+                        <path d="M22 8 L12 2.5 L14 8 L12 13.5 Z" fill="currentColor"/>
+                        <path d="M11 8 L2 4.5 C4.5 6.8, 4.5 9.2, 2 11.5 Z" fill="currentColor" fill-opacity="0.5"/>
+                    </svg>
+                </button>
+
+                <button class="hk-stage-slot" type="button" data-stage-index="1" style="--slot-index: 1;">
+                    <svg class="hk-slot-pointer hk-slot-pointer-left" viewBox="0 0 24 16" fill="none" aria-hidden="true">
+                        <path d="M2 8 L12 2.5 L10 8 L12 13.5 Z" fill="currentColor"/>
+                        <path d="M13 8 L22 4.5 C19.5 6.8, 19.5 9.2, 22 11.5 Z" fill="currentColor" fill-opacity="0.5"/>
+                    </svg>
+                    <div class="hk-slot-rule" aria-hidden="true">
+                        <svg class="hk-slot-curl" viewBox="0 0 72 34" fill="none">
+                            <path d="M72 6 L28 6 C14 6, 6 14, 8 24 C9 29, 14 31, 17 28 C12 25, 13 17, 22 13 C30 10, 42 10, 56 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                            <path d="M24 6 C18 2, 11 4, 8 10" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                        </svg>
+                        <span class="hk-slot-line"></span>
+                    </div>
+                    <div class="hk-slot-body">
+                        <span class="hk-slot-num">2.</span>
+                        <div class="hk-slot-info">
+                            <span class="hk-slot-name" data-i18n="stage2Name">Forbidden Archive</span>
+                            <span class="hk-slot-meta" data-i18n="stage2Meta">3 Seals · 4 Waves (16 Ghosts) · Boss: Phantom Weaver</span>
+                            <span class="hk-slot-lock" aria-hidden="true">
+                                <svg class="hk-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="5" y="11" width="14" height="10" rx="2"/>
+                                    <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                                </svg>
+                                <span>Locked · Clear Stage 1 to unlock</span>
+                            </span>
+                        </div>
+                    </div>
+                    <svg class="hk-slot-pointer hk-slot-pointer-right" viewBox="0 0 24 16" fill="none" aria-hidden="true">
+                        <path d="M22 8 L12 2.5 L14 8 L12 13.5 Z" fill="currentColor"/>
+                        <path d="M11 8 L2 4.5 C4.5 6.8, 4.5 9.2, 2 11.5 Z" fill="currentColor" fill-opacity="0.5"/>
+                    </svg>
+                </button>
+
+                <button class="hk-stage-slot" type="button" data-stage-index="2" style="--slot-index: 2;">
+                    <svg class="hk-slot-pointer hk-slot-pointer-left" viewBox="0 0 24 16" fill="none" aria-hidden="true">
+                        <path d="M2 8 L12 2.5 L10 8 L12 13.5 Z" fill="currentColor"/>
+                        <path d="M13 8 L22 4.5 C19.5 6.8, 19.5 9.2, 22 11.5 Z" fill="currentColor" fill-opacity="0.5"/>
+                    </svg>
+                    <div class="hk-slot-rule" aria-hidden="true">
+                        <svg class="hk-slot-curl" viewBox="0 0 72 34" fill="none">
+                            <path d="M72 6 L28 6 C14 6, 6 14, 8 24 C9 29, 14 31, 17 28 C12 25, 13 17, 22 13 C30 10, 42 10, 56 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                            <path d="M24 6 C18 2, 11 4, 8 10" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                        </svg>
+                        <span class="hk-slot-line"></span>
+                    </div>
+                    <div class="hk-slot-body">
+                        <span class="hk-slot-num">3.</span>
+                        <div class="hk-slot-info">
+                            <span class="hk-slot-name" data-i18n="stage3Name">Bell Tower Spire</span>
+                            <span class="hk-slot-meta" data-i18n="stage3Meta">3 Seals · 4 Waves (18 Ghosts) · Boss: Soul Warden</span>
+                            <span class="hk-slot-lock" aria-hidden="true">
+                                <svg class="hk-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="5" y="11" width="14" height="10" rx="2"/>
+                                    <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                                </svg>
+                                <span>Locked · Clear Stage 2 to unlock</span>
+                            </span>
+                        </div>
+                    </div>
+                    <svg class="hk-slot-pointer hk-slot-pointer-right" viewBox="0 0 24 16" fill="none" aria-hidden="true">
+                        <path d="M22 8 L12 2.5 L14 8 L12 13.5 Z" fill="currentColor"/>
+                        <path d="M11 8 L2 4.5 C4.5 6.8, 4.5 9.2, 2 11.5 Z" fill="currentColor" fill-opacity="0.5"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="hk-stage-footer">
+                <button id="btn-stage-back" class="hk-nav-btn hk-back-btn" type="button">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnStageBack">Back</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- How to play modal -->
+    <div id="howto-overlay" class="modal-overlay hk-modal-overlay sub-modal hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+        <div class="hk-modal-panel hk-howto-panel">
+            <button id="btn-close-howto" class="hk-close-btn" type="button" aria-label="Close how to play">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+
+            <header class="hk-modal-header">
+                <h2 id="howto-title" class="hk-stage-heading" data-i18n="howtoTitle">How to play</h2>
+                <svg class="hk-stage-divider" viewBox="0 0 440 28" fill="none" aria-hidden="true">
+                    <path d="M14 14 L172 14 C188 14, 196 4, 212 14 C216 16, 220 20, 220 24 C220 20, 224 16, 228 14 C244 4, 252 14, 268 14 L426 14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                    <path d="M148 14 C156 6, 170 6, 178 14 C170 22, 158 22, 152 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <path d="M292 14 C284 6, 270 6, 262 14 C270 22, 282 22, 288 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <path d="M220 5 L226 14 L220 23 L214 14 Z" fill="currentColor"/>
+                </svg>
+            </header>
+
+            <div class="guide-list">
+                <div class="guide-row">
+                    <div class="guide-index">01</div>
+                    <div class="guide-body">
+                        <div class="guide-title" data-i18n="guide1Title">Basic attack: Hand-sign seals</div>
+                        <p data-i18n-html="guide1BodyHtml">Perform the 2–3 gesture sequence shown below the cat (2 seals in Stage 1, 3 in Stages 2–3) to fire a homing bolt at the nearest ghost. Each stage features a unique elite (2–4 HP).</p>
+                    </div>
+                </div>
+                <div class="guide-row">
+                    <div class="guide-index">02</div>
+                    <div class="guide-body">
+                        <div class="guide-title" data-i18n="guide2Title">Ultimate: Bullet time and rune tracing</div>
+                        <p data-i18n-html="guide2BodyHtml">At 100% charge, <strong>open both palms</strong> or <strong>right click</strong> to enter 0.08x bullet time. Hold left click to trace the rune in one stroke (the 3.5s timer starts once you begin drawing).</p>
+                    </div>
+                </div>
+                <div class="guide-row">
+                    <div class="guide-index">03</div>
+                    <div class="guide-body">
+                        <div class="guide-title" data-i18n="guide3Title">Stroke accuracy grading</div>
+                        <p data-i18n-html="guide3BodyHtml"><strong>Perfect (≥88%)</strong> Clears all foes and restores 1 HP; <strong>Great (70–87%)</strong> Clears normal ghosts and damages elites; <strong>Good (50–69%)</strong> Clears nearby and knocks back; <strong>Failed (&lt;50%)</strong> Weak pushback.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hk-modal-actions">
+                <button id="btn-howto-ok" class="hk-nav-btn active" type="button">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnHowtoOk">Got it</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Camera test modal -->
+    <div id="camtest-overlay" class="modal-overlay hk-modal-overlay sub-modal hidden" role="dialog" aria-modal="true" aria-labelledby="camtest-title">
+        <div class="hk-modal-panel hk-camtest-panel">
+            <button id="btn-close-camtest" class="hk-close-btn" type="button" aria-label="Close camera test">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+
+            <header class="hk-modal-header">
+                <h2 id="camtest-title" class="hk-stage-heading" data-i18n="camtestTitle">Camera and gesture test</h2>
+                <svg class="hk-stage-divider" viewBox="0 0 440 28" fill="none" aria-hidden="true">
+                    <path d="M14 14 L172 14 C188 14, 196 4, 212 14 C216 16, 220 20, 220 24 C220 20, 224 16, 228 14 C244 4, 252 14, 268 14 L426 14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                    <path d="M148 14 C156 6, 170 6, 178 14 C170 22, 158 22, 152 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <path d="M292 14 C284 6, 270 6, 262 14 C270 22, 282 22, 288 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <path d="M220 5 L226 14 L220 23 L214 14 Z" fill="currentColor"/>
+                </svg>
+            </header>
+
+            <div id="camtest-status" class="camtest-status" data-i18n="camtestInit">Starting camera and hand model</div>
+
+            <div class="camtest-stage">
+                <canvas id="camtest-preview" width="360" height="270"></canvas>
+                <div id="camtest-detected" class="camtest-detected" data-i18n="camtestWaiting">Waiting for hand gesture</div>
+            </div>
+
+            <div class="camtest-chips">
+                <div class="gesture-chip chip-point camtest-chip" data-test-gesture="POINT">
+                    <span class="chip-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.5 13V4.5a1.5 1.5 0 0 1 3 0V13"/>
+                            <path d="M7.5 13.5v3.5a4 4 0 0 0 4 4h2.5a4 4 0 0 0 4-4v-3a1.8 1.8 0 0 0-1.8-1.8H9.3a1.8 1.8 0 0 0-1.8 1.3Z"/>
+                        </svg>
+                    </span>
+                    <span class="chip-name" data-i18n="chipPoint">Point</span>
+                </div>
+                <div class="gesture-chip chip-peace camtest-chip" data-test-gesture="PEACE">
+                    <span class="chip-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10.2 12.5 7.4 4.2"/>
+                            <path d="M13.8 12.5 16.6 4.2"/>
+                            <path d="M7 13.5v3.5a4.5 4.5 0 0 0 4.5 4.5h1a4.5 4.5 0 0 0 4.5-4.5v-3a1.8 1.8 0 0 0-1.8-1.8H8.8A1.8 1.8 0 0 0 7 13.5Z"/>
+                        </svg>
+                    </span>
+                    <span class="chip-name" data-i18n="chipPeace">Peace</span>
+                </div>
+                <div class="gesture-chip chip-ok camtest-chip" data-test-gesture="OK">
+                    <span class="chip-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="9.2" cy="14" r="3.2"/>
+                            <path d="M12.2 11V3.8M15 11.5l1-7.2M17.5 13l1.8-5.5"/>
+                            <path d="M6.8 16.5c1 3.5 3.6 4.8 6.4 4.8 3.2 0 4.8-2 5-4.8"/>
+                        </svg>
+                    </span>
+                    <span class="chip-name" data-i18n="chipOk">OK</span>
+                </div>
+                <div class="gesture-chip chip-thumb camtest-chip" data-test-gesture="THUMB">
+                    <span class="chip-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M10 11V5.2a1.6 1.6 0 0 1 3.2 0V11"/>
+                            <rect x="6.5" y="11" width="11" height="9.5" rx="3.2"/>
+                            <path d="M13 14.2h4.5M13 17.4h4.5"/>
+                        </svg>
+                    </span>
+                    <span class="chip-name" data-i18n="chipThumb">Thumb</span>
+                </div>
+                <div class="gesture-chip chip-shaka camtest-chip" data-test-gesture="SHAKA">
+                    <span class="chip-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M8 12.5 3.2 7.5M16 12.5l4.8-4.5"/>
+                            <rect x="7.5" y="11" width="9" height="9.5" rx="3.2"/>
+                            <path d="M10.5 11v4M13.5 11v4"/>
+                        </svg>
+                    </span>
+                    <span class="chip-name" data-i18n="chipShaka">Shaka</span>
+                </div>
+                <div class="gesture-chip chip-fist camtest-chip" data-test-gesture="FIST">
+                    <span class="chip-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="8" width="8.5" height="10.5" rx="3.2"/>
+                            <path d="M4.8 8v3.8M7.7 8v3.8M3.2 13h6"/>
+                            <rect x="13.5" y="8" width="8.5" height="10.5" rx="3.2"/>
+                            <path d="M16.3 8v3.8M19.2 8v3.8M14.7 13h6"/>
+                        </svg>
+                    </span>
+                    <span class="chip-name" data-i18n="chipFist">Both Fists (Shield)</span>
+                </div>
+                <div class="gesture-chip chip-ult camtest-chip" data-test-gesture="ULT">
+                    <span class="chip-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 13 2 9.5M5 11.5 4.4 6M7.2 11V5M9.4 11.5 9.8 6.5"/>
+                            <path d="M3.4 13c0 3.2 1.6 5.5 3.8 5.5S10.8 16.2 10.8 13"/>
+                            <path d="M21 13l1-3.5M19 11.5l.6-5.5M16.8 11V5M14.6 11.5l-.4-5"/>
+                            <path d="M20.6 13c0 3.2-1.6 5.5-3.8 5.5S13.2 16.2 13.2 13"/>
+                        </svg>
+                    </span>
+                    <span class="chip-name" data-i18n="chipUlt">Ultimate</span>
+                </div>
+            </div>
+
+            <div class="hk-modal-actions">
+                <button id="btn-camtest-start" class="hk-nav-btn active" type="button">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnCamtestStart">Start game</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+                <button id="btn-camtest-done" class="hk-nav-btn" type="button">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnCamtestDone">Back to menu</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings modal -->
+    <div id="settings-overlay" class="modal-overlay hk-modal-overlay sub-modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="hk-modal-panel hk-settings-panel">
+            <button id="btn-close-settings" class="hk-close-btn" type="button" aria-label="Close settings">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+
+            <header class="hk-modal-header">
+                <h2 id="settings-title" class="hk-stage-heading" data-i18n="settingsTitle">Settings</h2>
+                <svg class="hk-stage-divider" viewBox="0 0 440 28" fill="none" aria-hidden="true">
+                    <path d="M14 14 L172 14 C188 14, 196 4, 212 14 C216 16, 220 20, 220 24 C220 20, 224 16, 228 14 C244 4, 252 14, 268 14 L426 14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                    <path d="M148 14 C156 6, 170 6, 178 14 C170 22, 158 22, 152 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <path d="M292 14 C284 6, 270 6, 262 14 C270 22, 282 22, 288 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <path d="M220 5 L226 14 L220 23 L214 14 Z" fill="currentColor"/>
+                </svg>
+            </header>
+
+            <div class="settings-list">
+                <div class="setting-row">
+                    <div class="setting-row-head">
+                        <label for="setting-master-vol" class="setting-label" data-i18n="settingMasterVol">Master Volume</label>
+                        <span id="setting-master-val" class="setting-value">85%</span>
+                    </div>
+                    <input id="setting-master-vol" class="hk-range" type="range" min="0" max="100" step="1" value="85">
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-row-head">
+                        <label for="setting-bgm-vol" class="setting-label" data-i18n="settingBgmVol">Music (BGM)</label>
+                        <span id="setting-bgm-val" class="setting-value">75%</span>
+                    </div>
+                    <input id="setting-bgm-vol" class="hk-range" type="range" min="0" max="100" step="1" value="75">
+                </div>
+
+                <div class="setting-row">
+                    <div class="setting-row-head">
+                        <label for="setting-sfx-vol" class="setting-label" data-i18n="settingSfxVol">Sound Effects (SFX)</label>
+                        <span id="setting-sfx-val" class="setting-value">90%</span>
+                    </div>
+                    <input id="setting-sfx-vol" class="hk-range" type="range" min="0" max="100" step="1" value="90">
+                </div>
+
+                <div class="setting-divider" aria-hidden="true"></div>
+
+                <label class="setting-toggle-row" for="setting-screen-shake">
+                    <span class="setting-label" data-i18n="settingScreenShake">Screen Shake</span>
+                    <span class="hk-switch">
+                        <input id="setting-screen-shake" type="checkbox" checked>
+                        <span class="hk-switch-track"></span>
+                    </span>
+                </label>
+
+                <label class="setting-toggle-row" for="setting-webcam-preview">
+                    <span class="setting-label" data-i18n="settingWebcamPreview">Camera Preview Window</span>
+                    <span class="hk-switch">
+                        <input id="setting-webcam-preview" type="checkbox" checked>
+                        <span class="hk-switch-track"></span>
+                    </span>
+                </label>
+            </div>
+
+            <div class="hk-modal-actions">
+                <button id="btn-settings-reset" class="hk-nav-btn" type="button">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnSettingsReset">Reset Defaults</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+                <button id="btn-settings-done" class="hk-nav-btn active" type="button">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnSettingsDone">Done</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pause overlay (PAUSED) -->
+    <div id="pause-overlay" class="modal-overlay hk-modal-overlay hk-pause-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <div class="hk-frameless-menu hk-pause-menu">
+            <p class="hk-kicker" data-i18n="pauseKicker">Paused</p>
+            <h2 id="pause-title" class="hk-stage-heading hk-pause-heading" data-i18n="pauseTitle">Game paused</h2>
+            <svg class="hk-stage-divider" viewBox="0 0 440 28" fill="none" aria-hidden="true">
+                <path d="M14 14 L172 14 C188 14, 196 4, 212 14 C216 16, 220 20, 220 24 C220 20, 224 16, 228 14 C244 4, 252 14, 268 14 L426 14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                <path d="M148 14 C156 6, 170 6, 178 14 C170 22, 158 22, 152 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                <path d="M292 14 C284 6, 270 6, 262 14 C270 22, 282 22, 288 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                <path d="M220 5 L226 14 L220 23 L214 14 Z" fill="currentColor"/>
+            </svg>
+            <nav class="hk-nav-list hk-pause-nav" aria-label="Pause menu">
+                <button id="btn-resume" class="hk-nav-btn active" type="button">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnResume">Resume</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+                <button id="btn-pause-restart" class="hk-nav-btn" type="button">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnPauseRestart">Restart</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+                <button id="btn-pause-menu" class="hk-nav-btn" type="button">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnPauseMenu">Main menu</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Stage clear overlay (STAGE_CLEAR) -->
+    <div id="stageclear-overlay" class="modal-overlay hk-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="stageclear-title">
+        <div class="hk-modal-panel hk-summary-panel">
+            <header class="hk-modal-header">
+                <h2 id="stageclear-title" class="hk-stage-heading" data-i18n="stageClearTitle">Stage cleared</h2>
+                <p id="stageclear-sub" class="hk-modal-subtitle">Stage 1 · Moonlit Cloister</p>
+                <svg class="hk-stage-divider" viewBox="0 0 440 28" fill="none" aria-hidden="true">
+                    <path d="M14 14 L172 14 C188 14, 196 4, 212 14 C216 16, 220 20, 220 24 C220 20, 224 16, 228 14 C244 4, 252 14, 268 14 L426 14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                    <path d="M148 14 C156 6, 170 6, 178 14 C170 22, 158 22, 152 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <path d="M292 14 C284 6, 270 6, 262 14 C270 22, 282 22, 288 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <path d="M220 5 L226 14 L220 23 L214 14 Z" fill="currentColor"/>
+                </svg>
+            </header>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span class="stat-label" data-i18n="statCurrentScore">Current score</span>
+                    <strong id="stageclear-score" class="stat-val">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label" data-i18n="statNextStage">Next stage</span>
+                    <strong id="stageclear-next" class="stat-val stat-val-text">2. Forbidden Archive</strong>
+                </div>
+            </div>
+            <p id="stageclear-note" class="stageclear-note">Restored +1 HP · Next elite: Phantom Weaver (3 HP)</p>
+            <div class="hk-modal-actions">
+                <button id="btn-next-stage" class="hk-nav-btn active" type="button">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnNextStage">Next stage</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+                <button id="btn-stageclear-menu" class="hk-nav-btn" type="button">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnBackMenu">Main menu</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- End screen (GAMEOVER / VICTORY) -->
+    <div id="gameover-overlay" class="modal-overlay hk-modal-overlay hidden">
+        <div class="hk-modal-panel hk-summary-panel">
+            <header class="hk-modal-header">
+                <h2 id="gameover-title" class="hk-stage-heading" data-i18n="gameoverTitle">Defense fallen</h2>
+                <p id="gameover-sub" class="hk-modal-subtitle" data-i18n="gameoverSub">Run summary</p>
+                <svg class="hk-stage-divider" viewBox="0 0 440 28" fill="none" aria-hidden="true">
+                    <path d="M14 14 L172 14 C188 14, 196 4, 212 14 C216 16, 220 20, 220 24 C220 20, 224 16, 228 14 C244 4, 252 14, 268 14 L426 14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                    <path d="M148 14 C156 6, 170 6, 178 14 C170 22, 158 22, 152 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <path d="M292 14 C284 6, 270 6, 262 14 C270 22, 282 22, 288 17" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+                    <path d="M220 5 L226 14 L220 23 L214 14 Z" fill="currentColor"/>
+                </svg>
+            </header>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <span class="stat-label" data-i18n="statFinalScore">Final score</span>
+                    <strong id="final-score" class="stat-val">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label" data-i18n="statBestScore">Best score</span>
+                    <strong id="final-best" class="stat-val">0</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label" data-i18n="statStage">Stage reached</span>
+                    <strong id="final-wave" class="stat-val">1 / 3</strong>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label" data-i18n="statCombo">Max combo</span>
+                    <strong id="final-combo" class="stat-val">0</strong>
+                </div>
+            </div>
+            <div class="hk-modal-actions">
+                <button id="btn-restart" class="hk-nav-btn active" type="button">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnRestart">Play again</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+                <button id="btn-back-menu" class="hk-nav-btn" type="button">
+                    <svg class="hk-pointer hk-pointer-left" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M2 9 L12 3 L10 9 L12 15 Z" fill="currentColor"/>
+                        <path d="M13 9 L24 4.5 C21 7.2, 21 10.8, 24 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                    <span class="hk-nav-label" data-i18n="btnBackMenu">Main menu</span>
+                    <svg class="hk-pointer hk-pointer-right" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+                        <path d="M26 9 L16 3 L18 9 L16 15 Z" fill="currentColor"/>
+                        <path d="M15 9 L4 4.5 C7 7.2, 7 10.8, 4 13.5 Z" stroke="currentColor" stroke-width="1.3" fill="currentColor" fill-opacity="0.35"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js?v=4"></script>
+</body>
+</html>
