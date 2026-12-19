@@ -1779,11 +1779,14 @@ export class MagicCatGame {
         const bossSpeed = stage.baseSpeed * eCfg.speedMult;
         const bossSeals = this._generateSealList(stage.bossSealLength || 3);
 
+        const { y: catY } = this.getCatAnchor();
+        const bossHomeY = Math.min(catY - 175, Math.max(255, Math.round(this.height * 0.38)));
+
         const bossEntity = {
             x: Math.round(this.width * 0.5),
-            y: Math.max(175, Math.round(this.height * 0.25)),
+            y: bossHomeY,
             homeX: Math.round(this.width * 0.5),
-            homeY: Math.max(175, Math.round(this.height * 0.25)),
+            homeY: bossHomeY,
             radius: eCfg.radius,
             speed: bossSpeed,
             baseSpeed: bossSpeed,
@@ -2115,7 +2118,7 @@ export class MagicCatGame {
                 g.hoverPhase = (g.hoverPhase || 0) + worldDt * (g.animState === 'windup' || g.animState === 'chant' ? 0.35 : 0.85);
                 const swayX = Math.min(260, this.width * 0.28);
                 const targetX = this.width * 0.5 + Math.sin(g.hoverPhase * 0.9) * swayX;
-                const targetY = Math.max(175, Math.round(this.height * 0.25)) + Math.sin(g.hoverPhase * 1.6) * 18;
+                const targetY = Math.min(cy - 175, Math.max(255, Math.round(this.height * 0.38))) + Math.sin(g.hoverPhase * 1.6) * 12;
                 const followBlend = 1 - Math.exp(-3.2 * worldDt);
                 g.x += (targetX - g.x) * followBlend;
                 g.y += (targetY - g.y) * followBlend;
@@ -3481,7 +3484,10 @@ export class MagicCatGame {
             if (Array.isArray(activeSeals) && activeSeals.length > 0 && activeIdx < activeSeals.length) {
                 const remainingCount = activeSeals.length - activeIdx;
                 const gap = 32;
-                const indicatorY = g.isBoss ? -g.radius - 42 : -g.radius - 26;
+                const rawIndicatorY = g.isBoss ? -g.radius - 42 : -g.radius - 26;
+                // Keep head-mounted seals safely below the top HUD / Boss HP bar on any viewport height
+                const minScreenY = 122;
+                const indicatorY = Math.max(minScreenY - (g.y + bobY), rawIndicatorY);
                 const firstX = -((remainingCount - 1) * gap) / 2;
 
                 ctx.save();
