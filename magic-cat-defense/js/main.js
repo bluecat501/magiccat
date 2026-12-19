@@ -11,7 +11,7 @@ import {
     t,
     getGestureLabel,
     applyDomTranslations
-} from './i18n.js?v=5';
+} from './i18n.js?v=6';
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 50; // r = 50 -> 314.159
 
@@ -452,7 +452,10 @@ function updateHud(hud) {
     }
 
     if (dom.bossHpContainer) {
-        const showBossBar = hud.stagePhase === STAGE_PHASES.BOSS_STAGE && Boolean(hud.boss);
+        const showBossBar =
+            hud.stagePhase === STAGE_PHASES.BOSS_STAGE &&
+            Boolean(hud.boss) &&
+            game.state !== GAME_STATES.ULT_CASTING;
         dom.bossHpContainer.classList.toggle('hidden', !showBossBar);
         if (showBossBar) {
             const ratio = Math.max(0, Math.min(1, hud.boss.hp / Math.max(1, hud.boss.maxHp)));
@@ -521,6 +524,9 @@ function handleStateChange(state) {
         state !== GAME_STATES.PLAYING && state !== GAME_STATES.ULT_CASTING && !isPaused
     );
     dom.bulletTimeOverlay.classList.toggle('hidden', state !== GAME_STATES.ULT_CASTING);
+    if (state === GAME_STATES.ULT_CASTING && dom.bossHpContainer) {
+        dom.bossHpContainer.classList.add('hidden');
+    }
 
     dom.iconPause.classList.toggle('hidden', isPaused);
     dom.iconPlay.classList.toggle('hidden', !isPaused);
