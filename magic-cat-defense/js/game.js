@@ -643,6 +643,8 @@ export class MagicCatGame {
         this.bossBannerAlpha = 0;
         this.boss = null;
         this.bossDefeated = false;
+        this.stageClearPending = false;
+        this.stageClearDelayTimer = 0;
 
         // 美術素材（若未放入則為 null，自動走向量 Fallback）
         this.assets = {
@@ -963,6 +965,8 @@ export class MagicCatGame {
         this.bossBannerAlpha = 0;
         this.boss = null;
         this.bossDefeated = false;
+        this.stageClearPending = false;
+        this.stageClearDelayTimer = 0;
 
         this.ghosts = [];
         this.projectiles = [];
@@ -1035,6 +1039,8 @@ export class MagicCatGame {
 
     returnToMenu() {
         this._pausedFromState = null;
+        this.stageClearPending = false;
+        this.stageClearDelayTimer = 0;
         this.timeScale = 1.0;
         this.ultTimerStarted = false;
         this.strokeCollector.reset();
@@ -1556,11 +1562,21 @@ export class MagicCatGame {
             return;
         }
 
-        // 階段 B：Boss 戰中，必須擊敗 Stage Boss 才算通關
+        // 階段 B：Boss 戰中，必須擊敗 Stage Boss 才算通關（先停留 0.9s 讓淨化特效與勝利音效播完）
         if (this.stagePhase !== STAGE_PHASES.BOSS_STAGE) return;
         if (!this.bossDefeated) return;
         const anyAlive = this.ghosts.some((g) => !g.dead);
         if (anyAlive) return;
+
+        if (!this.stageClearPending) {
+            this.stageClearPending = true;
+            this.stageClearDelayTimer = 0.9;
+            return;
+        }
+        if (this.stageClearDelayTimer > 0) {
+            return;
+        }
+        this.stageClearPending = false;
 
         const stage = this.getCurrentStage();
         const isFinalStage = this.stageIndex >= STAGES.length - 1;
@@ -1972,6 +1988,11 @@ export class MagicCatGame {
         }
 
         this.realTime += realDt;
+
+        // Victory / Stage-clear beat countdown (uses realDt so particles & SFX finish naturally)
+        if (this.stageClearPending) {
+            this.stageClearDelayTimer = Math.max(0, this.stageClearDelayTimer - realDt);
+        }
 
         // Hitstop impact freeze: pause world simulation for 40–65ms while keeping shake & FX alive
         let worldDt = realDt * this.timeScale;

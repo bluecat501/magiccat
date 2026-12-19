@@ -104,6 +104,11 @@ button:focus-visible {
     display: none !important;
 }
 
+#stageclear-overlay:not(.hidden),
+#gameover-overlay:not(.hidden) {
+    animation: fadeIn 360ms var(--ease-out);
+}
+
 .hidden-video {
     display: none;
 }
