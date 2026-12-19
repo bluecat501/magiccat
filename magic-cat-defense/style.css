@@ -4,59 +4,59 @@
    ========================================== */
 
 :root {
-    /* Neutral ramp (slate-navy night sky & stone) */
-    --surface-deep: #0b0e16;
-    --surface-base: #10141f;
-    --surface-card: #151a27;
-    --surface-raised: #1d2333;
-    --surface-float: rgba(16, 20, 31, 0.90);
-    --surface-float-strong: rgba(21, 26, 39, 0.96);
+    /* Warm Storybook Grimoire palette: twilight-plum ink + warm parchment + candlelit amber-gold */
+    --surface-deep: #120e1a;
+    --surface-base: #15111e;
+    --surface-card: #1f192b;
+    --surface-raised: #292138;
+    --surface-float: rgba(24, 18, 34, 0.90);
+    --surface-float-strong: rgba(31, 25, 43, 0.96);
 
-    /* Quiet hairlines */
-    --hairline: rgba(241, 236, 224, 0.10);
-    --hairline-strong: rgba(241, 236, 224, 0.18);
+    /* Soft warm hairlines */
+    --hairline: rgba(246, 236, 215, 0.12);
+    --hairline-strong: rgba(246, 236, 215, 0.24);
 
-    /* Three text roles */
-    --text-primary: #f1ece0;
-    --text-secondary: #b6b1a6;
-    --text-muted: #827f78;
+    /* Three warm parchment text roles */
+    --text-primary: #f6ecd7;
+    --text-secondary: #cbbda2;
+    --text-muted: #938672;
 
-    /* Single accent: antique candlelight gold */
-    --accent: #d4ae62;
-    --accent-hover: #dfc07d;
-    --accent-soft: rgba(212, 174, 98, 0.14);
-    --accent-border: rgba(212, 174, 98, 0.44);
-    --accent-ink: #10141f;
+    /* Single accent: candlelit amber-gold */
+    --accent: #e6b65c;
+    --accent-hover: #f2ca78;
+    --accent-soft: rgba(230, 182, 98, 0.16);
+    --accent-border: rgba(230, 182, 98, 0.48);
+    --accent-ink: #15111e;
 
     /* Toned semantic colors */
-    --semantic-positive: #5fb88a;
-    --semantic-positive-soft: rgba(95, 184, 138, 0.12);
-    --semantic-negative: #d46a6a;
+    --semantic-positive: #6bc496;
+    --semantic-positive-soft: rgba(107, 196, 150, 0.14);
+    --semantic-negative: #e0746a;
 
-    /* Typography */
-    --font-title: 'Cinzel', 'Newsreader', Georgia, serif;
+    /* Typography: warm expressive storybook serif + clean UI sans */
+    --font-title: 'Fraunces', 'Cormorant Garamond', Georgia, serif;
     --font-storybook: 'Cormorant Garamond', Georgia, serif;
-    --font-display: 'Newsreader', Georgia, serif;
+    --font-display: 'Fraunces', 'Cormorant Garamond', Georgia, serif;
     --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
     /* Battle Screen Storybook Tokens */
-    --battle-cream: #F3EFE6;
-    --battle-silver-gold: #E2D9C3;
-    --battle-hairline: rgba(226, 217, 195, 0.45);
-    --battle-cyan: #6EE7F9;
-    --battle-amber: #FBBF24;
-    --battle-text-shadow: 0 2px 8px rgba(10, 14, 28, 0.95), 0 0 2px rgba(10, 14, 28, 0.8);
+    --battle-cream: #f6ecd7;
+    --battle-silver-gold: #e6d8bd;
+    --battle-hairline: rgba(230, 216, 189, 0.42);
+    --battle-cyan: #7fd8e8;
+    --battle-amber: #e6b65c;
+    --battle-text-shadow: 0 2px 10px rgba(18, 12, 26, 0.90), 0 0 2px rgba(18, 12, 26, 0.72);
 
-    /* Radii (nested) */
-    --radius-sm: 6px;
-    --radius-control: 8px;
-    --radius-card: 12px;
-    --radius-panel: 16px;
+    /* Soft organic storybook radii */
+    --radius-sm: 8px;
+    --radius-control: 12px;
+    --radius-card: 16px;
+    --radius-panel: 22px;
 
-    /* Single easing curve & neutral shadow */
+    /* Single easing curve & warm twilight shadow */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-    --shadow-float: 0 16px 40px rgba(5, 7, 12, 0.52);
+    --shadow-float: 0 18px 44px rgba(10, 6, 18, 0.56);
 }
 
 * {
@@ -2068,7 +2068,7 @@ button:focus-visible {
 }
 
 .setting-label {
-    font-family: var(--font-display, "Cinzel", Georgia, serif);
+    font-family: var(--font-display, "Fraunces", Georgia, serif);
     font-size: 14px;
     letter-spacing: 0.06em;
     color: var(--text-primary, #f3efe6);

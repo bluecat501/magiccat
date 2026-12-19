@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Magic Cat Defense</title>
 
-    <!-- Google Fonts: Cinzel, Cormorant Garamond, Newsreader, Instrument Sans, JetBrains Mono -->
+    <!-- Google Fonts: Fraunces (warm storybook serif), Cormorant Garamond, Instrument Sans, JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
     <!-- MediaPipe Hands & Camera Utils CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 
-    <link rel="stylesheet" href="style.css?v=15" />
+    <link rel="stylesheet" href="style.css?v=16" />
 </head>
 <body>
     <!-- Main game canvas -->
@@ -608,6 +608,14 @@
                         <span class="hk-switch-track"></span>
                     </span>
                 </label>
+
+                <label class="setting-toggle-row" for="setting-debug-metrics">
+                    <span class="setting-label" data-i18n="settingDebugMetrics">Spell AI Metrics (Debug)</span>
+                    <span class="hk-switch">
+                        <input id="setting-debug-metrics" type="checkbox">
+                        <span class="hk-switch-track"></span>
+                    </span>
+                </label>
             </div>
 
             <div class="hk-modal-actions">
@@ -797,6 +805,6 @@
         </div>
     </div>
 
-    <script type="module" src="js/main.js?v=4"></script>
+    <script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>

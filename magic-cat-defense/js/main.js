@@ -4,14 +4,14 @@
 // MediaPipe 手勢整合、HUD 圓形蓄力條、子彈時間濾鏡與評級字樣動畫
 // ==========================================
 
-import { MagicCatGame, GAME_STATES, STAGE_PHASES, STAGES } from './game.js?v=4';
-import { GestureRecognizer, GESTURES } from './gesture.js?v=4';
+import { MagicCatGame, GAME_STATES, STAGE_PHASES, STAGES } from './game.js?v=5';
+import { GestureRecognizer, GESTURES, GESTURE_IDS } from './gesture.js?v=5';
 import { audioManager } from './audio.js?v=4';
 import {
     t,
     getGestureLabel,
     applyDomTranslations
-} from './i18n.js?v=4';
+} from './i18n.js?v=5';
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 50; // r = 50 -> 314.159
 
@@ -95,6 +95,7 @@ const dom = {
     settingSfxVal: document.getElementById('setting-sfx-val'),
     settingScreenShake: document.getElementById('setting-screen-shake'),
     settingWebcamPreview: document.getElementById('setting-webcam-preview'),
+    settingDebugMetrics: document.getElementById('setting-debug-metrics'),
     btnResume: document.getElementById('btn-resume'),
     btnPauseRestart: document.getElementById('btn-pause-restart'),
     btnPauseMenu: document.getElementById('btn-pause-menu'),
@@ -316,7 +317,8 @@ const DEFAULT_SETTINGS = {
     bgmVol: 75,
     sfxVol: 90,
     screenShake: true,
-    webcamPreview: true
+    webcamPreview: true,
+    showDebugMetrics: false
 };
 let userSettings = { ...DEFAULT_SETTINGS };
 
@@ -330,7 +332,8 @@ function loadSettings() {
                 bgmVol: typeof parsed.bgmVol === 'number' ? Math.max(0, Math.min(100, parsed.bgmVol)) : DEFAULT_SETTINGS.bgmVol,
                 sfxVol: typeof parsed.sfxVol === 'number' ? Math.max(0, Math.min(100, parsed.sfxVol)) : DEFAULT_SETTINGS.sfxVol,
                 screenShake: typeof parsed.screenShake === 'boolean' ? parsed.screenShake : DEFAULT_SETTINGS.screenShake,
-                webcamPreview: typeof parsed.webcamPreview === 'boolean' ? parsed.webcamPreview : DEFAULT_SETTINGS.webcamPreview
+                webcamPreview: typeof parsed.webcamPreview === 'boolean' ? parsed.webcamPreview : DEFAULT_SETTINGS.webcamPreview,
+                showDebugMetrics: typeof parsed.showDebugMetrics === 'boolean' ? parsed.showDebugMetrics : DEFAULT_SETTINGS.showDebugMetrics
             };
         }
     } catch (_) {
@@ -367,6 +370,7 @@ function syncSettingsUI() {
 
     if (dom.settingScreenShake) dom.settingScreenShake.checked = userSettings.screenShake;
     if (dom.settingWebcamPreview) dom.settingWebcamPreview.checked = userSettings.webcamPreview;
+    if (dom.settingDebugMetrics) dom.settingDebugMetrics.checked = Boolean(userSettings.showDebugMetrics);
 }
 
 function applySettings() {
@@ -402,10 +406,14 @@ function showGradeBanner(result) {
     dom.gradeBanner.className = `grade-banner grade-${grade.id}`;
     dom.gradeTitle.textContent = grade.title;
     dom.gradeSub.textContent = `${grade.title} · ${score}%`;
-    dom.gradeMetrics.textContent =
-        metrics.source === 'mlp' && typeof metrics.aiConfidence === 'number'
-            ? t('gradeMetricsAi', metrics)
-            : t('gradeMetrics', metrics);
+    const showMetrics = Boolean(userSettings.showDebugMetrics);
+    dom.gradeMetrics.classList.toggle('hidden', !showMetrics);
+    if (showMetrics) {
+        dom.gradeMetrics.textContent =
+            metrics.source === 'mlp' && typeof metrics.aiConfidence === 'number'
+                ? t('gradeMetricsAi', metrics)
+                : t('gradeMetrics', metrics);
+    }
 
     // 重新觸發 CSS 彈出動畫
     void dom.gradeBanner.offsetWidth;
@@ -756,6 +764,14 @@ if (dom.settingWebcamPreview) {
         audioManager.playUiHover();
     });
 }
+if (dom.settingDebugMetrics) {
+    dom.settingDebugMetrics.addEventListener('change', (e) => {
+        userSettings.showDebugMetrics = Boolean(e.target.checked);
+        applySettings();
+        saveSettings();
+        audioManager.playUiHover();
+    });
+}
 
 // 啟動時載入並套用已儲存的使用者設定
 loadSettings();
@@ -763,6 +779,26 @@ applySettings();
 
 // 鍵盤上下選擇 / Enter 確認 / Esc 返回（比照 Hollow Knight 選單手感）
 window.addEventListener('keydown', (e) => {
+    // Active gameplay keyboard fallback: 1–5 for hand-sign seals, Space for Parry Shield
+    if (game.state === GAME_STATES.PLAYING) {
+        if (e.code === 'Space') {
+            e.preventDefault();
+            game.tryActivateShield('keyboard');
+            return;
+        }
+        const digitMatch = /^Digit([1-5])$/.exec(e.code);
+        if (digitMatch) {
+            e.preventDefault();
+            const idx = Number(digitMatch[1]) - 1;
+            const gid = GESTURE_IDS[idx];
+            if (gid) {
+                game.handleGestureInput(gid, 'keyboard');
+            }
+            return;
+        }
+        return;
+    }
+
     if (game.state === GAME_STATES.PAUSED) {
         const items = dom.pauseNavBtns;
         if (!items.length) return;

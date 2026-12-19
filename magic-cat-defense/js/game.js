@@ -40,7 +40,7 @@ export const ASSETS = {
     ],
     bossBg: 'assets/bg.png?v=3',
     cat: 'assets/cat.png?v=3',
-    // 魔法貓連貫多幀動畫圖檔（白底自動去背，原圖面向右側）
+    // Magic cat multi-frame animation sprites (auto white flood-fill removal)
     catFrames: {
         runSheet: 'assets/cat-run-sheet.jpg?v=1',
         stand: 'assets/2D_game_character_sprite_of_b561153d.jpg?v=1',
@@ -51,73 +51,88 @@ export const ASSETS = {
         contactB: 'assets/2D_game_character_sprite_of_e30b116c.jpg?v=1',
         strideB: 'assets/2D_game_character_sprite_of_a1b92493.jpg?v=1',
         passB: 'assets/2D_game_character_sprite_of_6e1b28e8.jpg?v=1',
-        cast: 'assets/Black_cat_wizard_casting_spells_305d6831.jpg?v=1'
+        cast: 'assets/cat-cast-v2.png?v=1'
     },
-    ghost: 'assets/ghost.png?v=3',
-    // 多種普通幽靈隨機外觀（白底自動去背，每次生成隨機抽選）
+    ghost: 'assets/Ghostly_spirit_sprite_illustration_181de65a (1).jpg?v=1',
+    // Three cohesive storybook ghost archetypes: [0] Wisp, [1] Trickster, [2] Ward Spirit
     ghostVariants: [
-        'assets/ghost.png?v=3',
         'assets/Ghostly_spirit_sprite_illustration_181de65a (1).jpg?v=1',
-        'assets/Ghostly_spirit_sprite_illustration_b46ceec6 (1).jpg?v=1'
+        'assets/Ghostly_spirit_sprite_illustration_b46ceec6 (1).jpg?v=1',
+        'assets/ghost-ward-v2.png?v=1'
     ],
-    bossWardWraith: 'assets/boss-ward-wraith.png?v=1',
-    bossPhantomWeaver: 'assets/boss-phantom-weaver.png?v=1',
-    bossSoulWarden: 'assets/boss-soul-warden.png?v=1',
-    // 可選的多幀連貫動畫圖檔（若放置對應 PNG 則自動啟用 0.14s 平滑交叉淡入淡出）
+    bossWardWraith: 'assets/boss-ward-wraith-v2.png?v=1',
+    bossPhantomWeaver: 'assets/boss-phantom-weaver-v2.png?v=1',
+    bossSoulWarden: 'assets/boss-soul-warden-v2.png?v=1',
     bossFrames: {
         WARD_WRAITH: {
-            idle: ['assets/boss-ward-wraith.png?v=1', 'assets/bosses/ward-wraith-idle-2.png?v=1'],
-            windup: 'assets/bosses/ward-wraith-attack-1.png?v=1',
-            attack: 'assets/bosses/ward-wraith-attack-2.png?v=1'
+            idle: ['assets/boss-ward-wraith-v2.png?v=1']
         },
         PHANTOM_WEAVER: {
-            idle: ['assets/boss-phantom-weaver.png?v=1', 'assets/bosses/phantom-weaver-idle-2.png?v=1'],
-            windup: 'assets/bosses/phantom-weaver-attack-1.png?v=1',
-            attack: 'assets/bosses/phantom-weaver-attack-2.png?v=1'
+            idle: ['assets/boss-phantom-weaver-v2.png?v=1']
         },
         SOUL_WARDEN: {
-            idle: ['assets/boss-soul-warden.png?v=1', 'assets/bosses/soul-warden-idle-2.png?v=1'],
-            windup: 'assets/bosses/soul-warden-attack-1.png?v=1',
-            attack: 'assets/bosses/soul-warden-attack-2.png?v=1'
+            idle: ['assets/boss-soul-warden-v2.png?v=1']
         }
     }
 };
 
 const SCROLL_MAX_SPEED = 120; // px/s during advancing state
-const BOSS_TRANSITION_DURATION = 1.2; // seconds for midnight-indigo cross-fade
-const BOSS_SHIELD_COST = 20; // 雙手握拳開啟能量盾牌消耗的大招能量 (%)
-const BOSS_SHIELD_DURATION = 1.45; // 能量盾牌持續時間 (秒)
+const BOSS_TRANSITION_DURATION = 1.2; // seconds for atmospheric transition
+const BOSS_SHIELD_COST = 0; // Cooldown-based Parry Shield (no Ult cost)
+const BOSS_SHIELD_COOLDOWN = 2.6; // seconds between shield activations
+const BOSS_SHIELD_DURATION = 1.35; // seconds active parry window
 
-// 普通幽靈多樣化外觀與浮動性格設定（對應 ASSETS.ghostVariants 順序）
-const GHOST_VARIANTS = [
-    {
-        id: 'classic',
-        speedMult: 1.0,
-        size: 98,
-        bobSpeed: 4.5,
-        bobAmp: 5.0,
-        glowColor: 'rgba(167, 139, 250, 0.42)',
-        burstColor: '#c4b5fd'
+// Three cohesive storybook ghost archetypes
+const GHOST_ARCHETYPES = {
+    wisp: {
+        id: 'wisp',
+        variantIndex: 0,
+        speedMult: 1.16,
+        sealCount: 1,
+        size: 92,
+        radius: 35,
+        bobSpeed: 4.8,
+        bobAmp: 5.5,
+        weaveAmp: 0,
+        weaveSpeed: 0,
+        ultGain: 10,
+        points: 100,
+        burstColor: '#67e8f9',
+        auraColor: 'rgba(103, 232, 249, 0.35)'
     },
-    {
-        id: 'stalker',
-        speedMult: 0.94,
-        size: 106,
-        bobSpeed: 3.8,
-        bobAmp: 4.5,
-        glowColor: 'rgba(103, 232, 249, 0.46)',
-        burstColor: '#67e8f9'
-    },
-    {
+    trickster: {
         id: 'trickster',
-        speedMult: 1.1,
-        size: 96,
-        bobSpeed: 5.6,
-        bobAmp: 6.5,
-        glowColor: 'rgba(192, 132, 252, 0.48)',
-        burstColor: '#d8b4fe'
+        variantIndex: 1,
+        speedMult: 0.94,
+        sealCount: 2,
+        size: 102,
+        radius: 38,
+        bobSpeed: 4.2,
+        bobAmp: 4.8,
+        weaveAmp: 22,
+        weaveSpeed: 2.6,
+        ultGain: 13,
+        points: 160,
+        burstColor: '#d8b4fe',
+        auraColor: 'rgba(192, 132, 252, 0.38)'
+    },
+    ward: {
+        id: 'ward',
+        variantIndex: 2,
+        speedMult: 0.72,
+        sealCount: 3,
+        size: 118,
+        radius: 44,
+        bobSpeed: 3.3,
+        bobAmp: 4.0,
+        weaveAmp: 0,
+        weaveSpeed: 0,
+        ultGain: 16,
+        points: 240,
+        burstColor: '#e6b65c',
+        auraColor: 'rgba(230, 182, 92, 0.42)'
     }
-];
+};
 
 export const STAGES = [
     {
@@ -126,21 +141,27 @@ export const STAGES = [
         skySplitRatio: 0.375,
         sealLength: 2,
         bossSealLength: 3,
-        targetKills: 11,
-        scrollingWaves: [3, 4, 4],
-        spawnInterval: 1.05,
-        baseSpeed: 64,
-        tint: 'rgba(11, 14, 22, 0.14)',
-        eliteSchedule: [6],
+        targetKills: 12,
+        wavePlan: [
+            ['wisp', 'wisp', 'wisp'],
+            ['wisp', 'wisp', 'wisp', 'trickster'],
+            ['wisp', 'trickster', 'wisp', 'trickster', 'ward']
+        ],
+        scrollingWaves: [3, 4, 5],
+        spawnInterval: 1.0,
+        baseSpeed: 58,
+        tint: 'rgba(19, 14, 28, 0.14)',
+        bossTint: 'rgba(30, 18, 38, 0.36)',
+        bossEmberColor: '#e6b65c',
         elite: {
             type: 'WARD_WRAITH',
             name: 'Ward Wraith',
             hp: 4,
-            radius: 68,
+            radius: 74,
             speedMult: 0.68,
-            ringColor: '#d4ae62',
+            ringColor: '#e6b65c',
             points: 520,
-            mechanic: 'shield'
+            mechanic: 'ward'
         }
     },
     {
@@ -148,22 +169,29 @@ export const STAGES = [
         name: 'Forbidden Archive',
         skySplitRatio: 0,
         sealLength: 3,
-        bossSealLength: 4,
-        targetKills: 16,
-        scrollingWaves: [3, 4, 4, 5],
-        spawnInterval: 0.95,
-        baseSpeed: 74,
-        tint: 'rgba(14, 24, 42, 0.24)',
-        eliteSchedule: [5, 11],
+        bossSealLength: 3,
+        targetKills: 18,
+        wavePlan: [
+            ['wisp', 'wisp', 'trickster', 'trickster'],
+            ['wisp', 'trickster', 'ward', 'wisp'],
+            ['trickster', 'trickster', 'ward', 'wisp', 'wisp'],
+            ['ward', 'trickster', 'wisp', 'ward', 'trickster']
+        ],
+        scrollingWaves: [4, 4, 5, 5],
+        spawnInterval: 0.92,
+        baseSpeed: 66,
+        tint: 'rgba(14, 22, 38, 0.20)',
+        bossTint: 'rgba(12, 28, 44, 0.42)',
+        bossEmberColor: '#7fd8e8',
         elite: {
             type: 'PHANTOM_WEAVER',
             name: 'Phantom Weaver',
             hp: 5,
-            radius: 72,
+            radius: 78,
             speedMult: 0.74,
-            ringColor: '#7ca8c9',
+            ringColor: '#7fd8e8',
             points: 680,
-            mechanic: 'phase_dash'
+            mechanic: 'twin_volley'
         }
     },
     {
@@ -172,21 +200,28 @@ export const STAGES = [
         skySplitRatio: 0.365,
         sealLength: 3,
         bossSealLength: 4,
-        targetKills: 18,
-        scrollingWaves: [4, 4, 5, 5],
+        targetKills: 20,
+        wavePlan: [
+            ['wisp', 'wisp', 'trickster', 'ward'],
+            ['trickster', 'wisp', 'wisp', 'trickster', 'ward'],
+            ['ward', 'wisp', 'trickster', 'ward', 'wisp'],
+            ['ward', 'trickster', 'wisp', 'wisp', 'trickster', 'ward']
+        ],
+        scrollingWaves: [4, 5, 5, 6],
         spawnInterval: 0.85,
-        baseSpeed: 82,
-        tint: 'rgba(30, 14, 22, 0.26)',
-        eliteSchedule: [6, 13],
+        baseSpeed: 72,
+        tint: 'rgba(30, 14, 22, 0.20)',
+        bossTint: 'rgba(42, 14, 22, 0.44)',
+        bossEmberColor: '#e87a6b',
         elite: {
             type: 'SOUL_WARDEN',
             name: 'Soul Warden',
             hp: 6,
-            radius: 76,
+            radius: 82,
             speedMult: 0.64,
-            ringColor: '#d46a6a',
+            ringColor: '#e87a6b',
             points: 900,
-            mechanic: 'summon'
+            mechanic: 'summon_chant'
         }
     }
 ];
@@ -372,7 +407,8 @@ function sliceRunSpriteSheet(
         const rowSplits = [0, 376 / 756, 1].map((r) => Math.round(r * h));
 
         const cells = [];
-        for (let row = 0; row < 2; row++) {
+        // Slice only Row 0 (4 crisp distinct frames) to avoid near-duplicate jitter from Row 1
+        for (let row = 0; row < 1; row++) {
             const y0 = rowSplits[row];
             const y1 = rowSplits[row + 1];
             for (let col = 0; col < 4; col++) {
@@ -553,8 +589,14 @@ export class MagicCatGame {
         this.catRecoil = 0;
         this.catCastGlow = 0;
         this.shieldTimer = 0;
+        this.shieldCooldown = 0;
         this.shieldFlash = 0;
         this.shieldWarningTimer = 0;
+        this.hitstopTimer = 0;
+        this.lastDetectedGesture = null;
+        this.lastDetectedGestureTimer = 0;
+        this._flashCanvas = document.createElement('canvas');
+        this._flashCtx = this._flashCanvas.getContext('2d');
         this.catAnim = {
             pose: 'idle',
             currentFrame: null,
@@ -685,16 +727,18 @@ export class MagicCatGame {
             cf.strideB ? loadImageWithChromaKey(cf.strideB, true) : Promise.resolve(null),
             cf.passB ? loadImageWithChromaKey(cf.passB, true) : Promise.resolve(null),
             cf.cast ? loadImageWithChromaKey(cf.cast, true) : Promise.resolve(null),
-            loadImageWithChromaKey(ASSETS.ghost, true),
+            ASSETS.ghostVariants?.[0]
+                ? loadImageWithChromaKey(ASSETS.ghostVariants[0], true)
+                : Promise.resolve(null),
             ASSETS.ghostVariants?.[1]
                 ? loadImageWithChromaKey(ASSETS.ghostVariants[1], true)
                 : Promise.resolve(null),
             ASSETS.ghostVariants?.[2]
                 ? loadImageWithChromaKey(ASSETS.ghostVariants[2], true)
                 : Promise.resolve(null),
-            loadImageWithChromaKey(ASSETS.bossWardWraith, false),
-            loadImageWithChromaKey(ASSETS.bossPhantomWeaver, false),
-            loadImageWithChromaKey(ASSETS.bossSoulWarden, false)
+            loadImageWithChromaKey(ASSETS.bossWardWraith, true),
+            loadImageWithChromaKey(ASSETS.bossPhantomWeaver, true),
+            loadImageWithChromaKey(ASSETS.bossSoulWarden, true)
         ]);
         // 背景載入自訓 28x28 大招符咒 MLP 權重（載入失敗會自動退回純幾何評分）
         loadSpellMlpModel('./model/spell_mlp.json');
@@ -843,18 +887,17 @@ export class MagicCatGame {
     }
 
     getCatAnchor() {
+        const walkwayY = Math.min(Math.round(this.height * 0.855) - 68, this.height - 96);
         if (this.isScrollingLayout()) {
-            // 橫向石廊/地毯走道中心位在畫面高度約 85.5%，讓貓咪腳底與接觸陰影穩固踏在跑道中央
-            const walkwayY = Math.min(Math.round(this.height * 0.855) - 68, this.height - 96);
             return {
                 x: Math.round(this.width * 0.22),
                 y: walkwayY
             };
         }
-        const floorY = Math.round(this.height * 0.655);
+        // Same-stage Boss arena: Cat stands on the left facing the Boss on the right
         return {
-            x: this.width / 2,
-            y: floorY
+            x: Math.round(this.width * 0.20),
+            y: walkwayY
         };
     }
 
@@ -862,7 +905,7 @@ export class MagicCatGame {
         const { x: cx, y: cy } = this.getCatAnchor();
         const pose = this.catAnim?.pose || 'idle';
         if (pose === 'cast' && this.assets.catFrames?.cast) {
-            return { x: cx + 48, y: cy - 38 };
+            return { x: cx + 52, y: cy - 30 };
         }
         if (
             (pose === 'run' || pose === 'walk') &&
@@ -873,10 +916,10 @@ export class MagicCatGame {
         if (pose === 'stand' && this.assets.catFrames?.stand) {
             return { x: cx + 54, y: cy + 28 };
         }
-        const facingRight = this.isScrollingLayout();
+        // Cat always faces right in both scrolling and Boss duel layouts
         return {
-            x: cx + (facingRight ? 44 : -44),
-            y: cy - 36
+            x: cx + 48,
+            y: cy - 32
         };
     }
 
@@ -948,8 +991,12 @@ export class MagicCatGame {
         this.screenShake = 0;
         this.damageFlash = 0;
         this.shieldTimer = 0;
+        this.shieldCooldown = 0;
         this.shieldFlash = 0;
         this.shieldWarningTimer = 0;
+        this.hitstopTimer = 0;
+        this.lastDetectedGesture = null;
+        this.lastDetectedGestureTimer = 0;
         this.sealShake = 0;
         this.sealCompleteFlash = 0;
         this._lastMatchedGesture = null;
@@ -964,7 +1011,7 @@ export class MagicCatGame {
         audioManager.startStageBGM();
 
         const bannerText = `Stage ${stage.id} · ${stage.name}`;
-        this._addFloatingText(this.width / 2, this.height * 0.22, bannerText, '#d4ae62', 24);
+        this._addFloatingText(this.width / 2, this.height * 0.22, bannerText, '#e6b65c', 24);
         if (!isFreshRun) {
             this.ultCharge = Math.min(100, this.ultCharge + 15);
         }
@@ -977,22 +1024,24 @@ export class MagicCatGame {
         }
     }
 
-    // 生成普攻結印序列：一般推進階段依關卡設定 (2~3 招)，Boss 階段為多段高階結印 (3~4 招)
-    _generateSealSequence(avoidFirst = null) {
-        const stage = this.getCurrentStage();
-        const isBossStage = this.stagePhase === STAGE_PHASES.BOSS_STAGE;
-        const len = isBossStage
-            ? (stage.bossSealLength || Math.max(3, stage.sealLength + 1))
-            : stage.sealLength;
-        // 普攻結印池固定為 5 種專屬普攻手勢（FIST 護盾與 PALM 大招已完全獨立，絕不混用）
+    // Generate a seal sequence of `count` gestures with no consecutive duplicates
+    _generateSealList(count, forcedFirst = null) {
         const basePool = GESTURE_IDS;
         const seq = [];
-        for (let i = 0; i < len; i++) {
-            const forbidden = i === 0 ? avoidFirst : seq[i - 1];
+        for (let i = 0; i < count; i++) {
+            if (i === 0 && forcedFirst && basePool.includes(forcedFirst)) {
+                seq.push(forcedFirst);
+                continue;
+            }
+            const forbidden = i > 0 ? seq[i - 1] : null;
             const pool = basePool.filter((id) => id !== forbidden);
-            const picked = pool[Math.floor(Math.random() * pool.length)];
-            seq.push(picked);
+            seq.push(pool[Math.floor(Math.random() * pool.length)]);
         }
+        return seq;
+    }
+
+    _generateSealSequence() {
+        const seq = this._generateSealList(this.getCurrentStage().sealLength || 2, null);
         this.sealSequence = seq;
         this.sealProgress = 0;
     }
@@ -1084,17 +1133,14 @@ export class MagicCatGame {
         }
     }
 
-    // 接收 MediaPipe 手勢辨識的普攻結印輸入
+    // Receive hand-sign gesture input: matches ALL on-screen enemies sharing the leading seal!
     handleGestureInput(gestureId, source = 'webcam') {
         if (this.state !== GAME_STATES.PLAYING) return;
         if (this.stagePhase === STAGE_PHASES.BOSS_TRANSITION) return;
-        if (this.sealSequence.length === 0) {
-            this._generateSealSequence();
-        }
 
         const now = performance.now();
 
-        // 雙手握拳 (FIST) 專職 Boss 護盾：Boss 戰開盾，一般關卡直接忽略避免誤觸重置結印
+        // Both Fists (FIST) activates the cooldown-based Parry Shield in Boss stage
         if (gestureId === 'FIST') {
             if (this.stagePhase === STAGE_PHASES.BOSS_STAGE) {
                 this.tryActivateShield(source);
@@ -1103,101 +1149,131 @@ export class MagicCatGame {
         }
         if (!GESTURE_IDS.includes(gestureId)) return;
 
-        // 攝影機換手緩衝（0.55 秒內忽略剛完成上一步的同一個殘留手勢，避免換手時被誤判歸零）
-        if (source === 'webcam' && gestureId === this._lastMatchedGesture && now - this._lastMatchTime < 550) {
+        // Webcam brief debounce to prevent double-firing the same held gesture
+        if (source === 'webcam' && gestureId === this._lastMatchedGesture && now - this._lastMatchTime < 420) {
             return;
         }
 
-        const { x: cx, y: cy } = this.getCatAnchor();
-        const expected = this.sealSequence[this.sealProgress];
+        this.lastDetectedGesture = gestureId;
+        this.lastDetectedGestureTimer = 0.85;
 
-        if (gestureId === expected) {
-            this.sealProgress++;
-            this._lastMatchedGesture = gestureId;
-            this._lastMatchTime = now;
+        // Find all alive on-screen enemies whose active leading seal (or Boss chant seal) matches
+        const matches = [];
+        for (const g of this.ghosts) {
+            if (g.dead) continue;
+            if (g.x > this.width + 18) continue;
 
-            if (this.sealProgress < this.sealSequence.length) {
-                // 完成單步結印
-                audioManager.playSealStepSFX(this.sealProgress - 1);
-                this._spawnInkSpark(cx, Math.min(this.height - 46, cy + 114), 6);
-                return;
+            if (g.isBoss && g.chantActive && Array.isArray(g.chantSeals)) {
+                const pendingIdx = g.chantPendingIndex ?? g.chantIndex ?? 0;
+                if (pendingIdx < g.chantSeals.length && g.chantSeals[pendingIdx] === gestureId) {
+                    matches.push({ enemy: g, isChant: true });
+                }
+                continue;
             }
 
-            // 完成整組結印 → 播放最高音階水晶鈴聲並發射普攻！
-            audioManager.playSealStepSFX(this.sealSequence.length - 1);
-            this.sealCompleteFlash = 0.34;
-            this._fireBasicAttack(gestureId);
-            this._generateSealSequence(gestureId);
-            this._emitHud();
+            if (Array.isArray(g.seals) && g.seals.length > 0) {
+                const pendingIdx = g.sealPendingIndex ?? g.sealIndex ?? 0;
+                if (pendingIdx < g.seals.length && g.seals[pendingIdx] === gestureId) {
+                    matches.push({ enemy: g, isChant: false });
+                }
+            }
         }
-    }
 
-    // 結印完成後，自動鎖定場上距離魔法貓最近的 1 隻幽靈發射魔法彈
-    _fireBasicAttack(lastGestureId) {
-        const { x: cx, y: cy } = this.getCatAnchor();
-        const wand = this.getCatWandTip();
-        const gestureMeta = GESTURES[lastGestureId] || GESTURES.POINT;
-
-        const target = this._getPrimaryTarget();
-
-        this.catCastGlow = 0.32;
-        this.catRecoil = 1;
-        if (this.catAnim) {
-            this.catAnim.castTimer = 0.36;
-        }
-        this.combo++;
-        if (this.combo > this.maxCombo) this.maxCombo = this.combo;
-        audioManager.playSlashSFX(this.combo);
-
-        if (!target) {
-            // 場上暫無幽靈時仍釋放一圈魔力波動並給予少量蓄力
-            this._spawnBurst(wand.x, wand.y, '#fde047', 14, false);
-            this.ultCharge = Math.min(100, this.ultCharge + 6);
+        if (matches.length === 0) {
+            if (source !== 'webcam') {
+                this.sealShake = 0.22;
+                audioManager.playSealMistakeSFX();
+            }
             return;
         }
 
-        target.incomingDamage++;
-        const lethal = target.hp - target.incomingDamage <= 0;
+        this._lastMatchedGesture = gestureId;
+        this._lastMatchTime = now;
 
-        this.projectiles.push({
-            x: wand.x,
-            y: wand.y,
-            target,
-            color: '#6EE7F9',
-            accentColor: gestureMeta.color,
-            speed: 1450,
-            lethal,
-            trail: []
-        });
+        const wand = this.getCatWandTip();
+        const gestureMeta = GESTURES[gestureId] || GESTURES.POINT;
+
+        this.catCastGlow = 0.36;
+        this.catRecoil = 1;
+        if (this.catAnim) {
+            this.catAnim.castTimer = 0.30;
+        }
+
+        this.combo += matches.length;
+        if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+        audioManager.playSealStepSFX(Math.min(2, matches.length - 1));
+        audioManager.playSlashSFX(this.combo);
+
+        for (const m of matches) {
+            const target = m.enemy;
+            if (m.isChant) {
+                target.chantPendingIndex = (target.chantPendingIndex ?? target.chantIndex ?? 0) + 1;
+            } else {
+                target.sealPendingIndex = (target.sealPendingIndex ?? target.sealIndex ?? 0) + 1;
+            }
+            this.projectiles.push({
+                x: wand.x,
+                y: wand.y,
+                target,
+                isChantHit: m.isChant,
+                color: m.isChant ? '#fb7185' : (gestureMeta.color || '#6EE7F9'),
+                accentColor: gestureMeta.color || '#e6b65c',
+                speed: 1480,
+                trail: []
+            });
+        }
+
+        // Reward simultaneous multi-hit chains!
+        if (matches.length >= 2) {
+            const { x: cx, y: cy } = this.getCatAnchor();
+            const bonus = (matches.length - 1) * 40;
+            this.score += bonus;
+            this.ultCharge = Math.min(100, this.ultCharge + 5);
+            this._addFloatingText(
+                cx + 90,
+                cy - 96,
+                `CHAIN x${matches.length}! +${bonus}`,
+                '#f6d57a',
+                21
+            );
+        }
+
+        this._emitHud();
     }
 
-    // 嘗試消耗 20% 大招能量開啟魔法能量盾牌（Boss 戰雙手握拳觸發）
+    // Legacy single-target fire wrapper kept for safety
+    _fireBasicAttack(lastGestureId) {
+        this.handleGestureInput(lastGestureId, 'manual');
+    }
+
+    // Cooldown-based Parry Shield (0% Ult cost) triggered by Both Fists or Space in Boss stage
     tryActivateShield(source = 'webcam') {
         if (this.state !== GAME_STATES.PLAYING) return false;
         if (this.stagePhase !== STAGE_PHASES.BOSS_STAGE) return false;
-        // 盾牌尚在生效中不重複扣能量
         if (this.shieldTimer > 0.25) return false;
 
         const { x: cx, y: cy } = this.getCatAnchor();
-        if (this.ultCharge < BOSS_SHIELD_COST) {
+        if (this.shieldCooldown > 0) {
             if (this.shieldWarningTimer <= 0) {
-                this.shieldWarningTimer = 0.7;
-                this._addFloatingText(cx, cy - 88, `能量不足 (${Math.round(this.ultCharge)}% / ${BOSS_SHIELD_COST}%)`, '#fb7185', 16);
-                audioManager.playSealStepSFX(0);
+                this.shieldWarningTimer = 0.65;
+                this._addFloatingText(
+                    cx,
+                    cy - 90,
+                    `Shield Recharging (${this.shieldCooldown.toFixed(1)}s)`,
+                    '#e2d9c3',
+                    15
+                );
             }
             return false;
         }
 
-        this.ultCharge = Math.max(0, this.ultCharge - BOSS_SHIELD_COST);
-        if (this.ultCharge < 100) {
-            this._ultReadyNotified = false;
-        }
         this.shieldTimer = BOSS_SHIELD_DURATION;
+        this.shieldCooldown = BOSS_SHIELD_COOLDOWN;
         this.shieldFlash = 1.0;
         this.catCastGlow = 0.45;
-        this.catRecoil = 0.65;
+        this.catRecoil = 0.6;
         if (this.catAnim) {
-            this.catAnim.castTimer = 0.32;
+            this.catAnim.castTimer = 0.28;
         }
         this.shockwaves.push({
             x: cx,
@@ -1209,8 +1285,7 @@ export class MagicCatGame {
             lineWidth: 5
         });
         this._spawnBurst(cx, cy, '#6EE7F9', 16, false);
-        this._addFloatingText(cx, cy - 92, `SHIELD -${BOSS_SHIELD_COST}%`, '#6EE7F9', 17);
-        audioManager.playSealStepSFX(2);
+        audioManager.playShieldSFX();
         this._emitHud();
         return true;
     }
@@ -1416,7 +1491,7 @@ export class MagicCatGame {
         }
 
         if (grantUltCharge) {
-            const gain = g.isBoss ? 30 : g.isElite ? 24 : 14;
+            const gain = g.isBoss ? 30 : g.isElite ? 24 : (g.ultGain || 12);
             this.ultCharge = Math.min(100, this.ultCharge + gain);
             if (this.ultCharge >= 100 && !this._ultReadyNotified) {
                 this._ultReadyNotified = true;
@@ -1458,13 +1533,9 @@ export class MagicCatGame {
         this.bossProjectiles = [];
         this.worldParticles = [];
         this.shieldTimer = 0;
+        this.shieldCooldown = 0;
         this.shieldFlash = 0;
-        // 進入 Boss 戰保底至少 40% 能量，確保玩家一開始就能用握拳開能量盾牌抵擋
-        if (this.ultCharge < 40) {
-            this.ultCharge = 40;
-        }
         this._spawnStageBoss();
-        this._generateSealSequence();
         audioManager.startBossBGM();
         this._emitHud();
     }
@@ -1527,22 +1598,11 @@ export class MagicCatGame {
         }
     }
 
-    _pickRandomGhostVariant(avoidIdx = -1) {
-        const loaded = this.assets.ghostVariants || [];
-        const available = [];
-        for (let i = 0; i < GHOST_VARIANTS.length; i++) {
-            if (!loaded.length || loaded[i]) {
-                available.push(i);
-            }
-        }
-        const pool = available.length > 0 ? available : [0];
-        const filtered = pool.length > 1 && avoidIdx >= 0
-            ? pool.filter((idx) => idx !== avoidIdx)
-            : pool;
-        const idx = filtered[Math.floor(Math.random() * filtered.length)];
+    _pickRandomGhostVariant(archetypeId = 'wisp') {
+        const meta = GHOST_ARCHETYPES[archetypeId] || GHOST_ARCHETYPES.wisp;
         return {
-            index: idx,
-            meta: GHOST_VARIANTS[idx] || GHOST_VARIANTS[0]
+            index: meta.variantIndex,
+            meta
         };
     }
 
@@ -1551,27 +1611,36 @@ export class MagicCatGame {
         const remaining = stage.targetKills - this.stageSpawned;
         if (remaining <= 0) return;
 
-        // 簡化為 Boss 前 3~4 波，每波以較密集的隊形一次生成 3~5 隻幽靈
-        const waves = stage.scrollingWaves || [3, 4, 4];
-        const plannedSize = waves[this.stageWaveIndex] ?? Math.min(remaining, 4);
-        const waveSize = Math.min(remaining, plannedSize);
+        const plan = stage.wavePlan || [];
+        const waveTypes = plan[this.stageWaveIndex] || ['wisp', 'wisp', 'trickster'];
+        const waveSize = Math.min(remaining, waveTypes.length);
+        const isFirstWaveStage1 = stage.id === 1 && this.stageWaveIndex === 0;
         this.stageWaveIndex = Math.min(this.stageTotalWaves, this.stageWaveIndex + 1);
 
         const { y: catY } = this.getCatAnchor();
-        const laneOffsets = [-46, 14, -18, 32, -34];
-        let prevVariantIdx = -1;
+        const laneOffsets = [-74, -20, 14, -108, -48, 22];
+
+        // On Stage 1 Wave 1, share one leading gesture across the first 2 wisps to teach multi-hit chains!
+        const sharedFirstGesture = isFirstWaveStage1
+            ? GESTURE_IDS[Math.floor(Math.random() * GESTURE_IDS.length)]
+            : null;
 
         for (let i = 0; i < waveSize; i++) {
             this.stageSpawned++;
-            const variant = this._pickRandomGhostVariant(prevVariantIdx);
-            prevVariantIdx = variant.index;
-            const baseSpeed = stage.baseSpeed * (0.94 + Math.random() * 0.14) * variant.meta.speedMult;
-            const yOffset = laneOffsets[i % laneOffsets.length] + (Math.random() - 0.5) * 10;
+            const archetypeId = waveTypes[i] || 'wisp';
+            const variant = this._pickRandomGhostVariant(archetypeId);
+            const meta = variant.meta;
+            const baseSpeed = stage.baseSpeed * (0.95 + Math.random() * 0.1) * meta.speedMult;
+            const yOffset = laneOffsets[i % laneOffsets.length] + (Math.random() - 0.5) * 8;
+            const forcedFirst = (sharedFirstGesture && i < 2) ? sharedFirstGesture : null;
+            const seals = this._generateSealList(meta.sealCount, forcedFirst);
+
             this.ghosts.push({
-                x: this.width + 42 + i * 54 + (Math.random() - 0.5) * 18,
+                x: this.width + 48 + i * 74 + (Math.random() - 0.5) * 14,
                 y: catY + yOffset,
                 walkwayY: catY + yOffset,
-                radius: 38,
+                archetypeId: meta.id,
+                radius: meta.radius,
                 speed: baseSpeed,
                 baseSpeed,
                 speedBoostTimer: 0,
@@ -1579,13 +1648,22 @@ export class MagicCatGame {
                 isBoss: false,
                 isSummon: false,
                 variantIndex: variant.index,
-                spriteSize: variant.meta.size,
-                bobSpeed: variant.meta.bobSpeed,
-                bobAmp: variant.meta.bobAmp,
-                glowColor: variant.meta.glowColor,
-                burstColor: variant.meta.burstColor,
-                hp: 1,
-                maxHp: 1,
+                spriteSize: meta.size,
+                bobSpeed: meta.bobSpeed,
+                bobAmp: meta.bobAmp,
+                weaveAmp: meta.weaveAmp || 0,
+                weaveSpeed: meta.weaveSpeed || 0,
+                ultGain: meta.ultGain || 10,
+                points: meta.points || 100,
+                glowColor: meta.auraColor,
+                burstColor: meta.burstColor,
+                seals,
+                sealIndex: 0,
+                sealPendingIndex: 0,
+                hitFlash: 0,
+                hitSquash: 0,
+                hp: meta.sealCount,
+                maxHp: meta.sealCount,
                 incomingDamage: 0,
                 bobPhase: Math.random() * Math.PI * 2,
                 dead: false
@@ -1596,7 +1674,7 @@ export class MagicCatGame {
         const waveLabel = isFinalWave
             ? `Final Wave ${this.stageWaveIndex} / ${this.stageTotalWaves}`
             : `Wave ${this.stageWaveIndex} / ${this.stageTotalWaves}`;
-        this._addFloatingText(this.width / 2, this.height * 0.24, waveLabel, isFinalWave ? '#fbbf24' : '#6EE7F9', 20);
+        this._addFloatingText(this.width / 2, this.height * 0.24, waveLabel, isFinalWave ? '#e6b65c' : '#7fd8e8', 20);
         this._emitHud();
     }
 
@@ -1604,10 +1682,13 @@ export class MagicCatGame {
         const stage = this.getCurrentStage();
         const eCfg = stage.elite;
         const bossSpeed = stage.baseSpeed * eCfg.speedMult;
+        const bossSeals = this._generateSealList(stage.bossSealLength || 3);
 
         const bossEntity = {
-            x: Math.round(this.width * 0.5),
-            y: Math.max(155, Math.round(this.height * 0.30)),
+            x: Math.round(this.width * 0.76),
+            y: Math.round(this.height * 0.50),
+            homeX: Math.round(this.width * 0.76),
+            homeY: Math.round(this.height * 0.50),
             radius: eCfg.radius,
             speed: bossSpeed,
             baseSpeed: bossSpeed,
@@ -1621,15 +1702,26 @@ export class MagicCatGame {
             ringColor: eCfg.ringColor,
             points: eCfg.points,
             summoned: false,
+            seals: bossSeals,
+            sealIndex: 0,
+            sealPendingIndex: 0,
+            chantActive: false,
+            chantSeals: [],
+            chantIndex: 0,
+            chantPendingIndex: 0,
+            chantTimer: 0,
+            chantDuration: 3.8,
+            attackCount: 0,
+            volleyQueue: [],
             hp: eCfg.hp,
             maxHp: eCfg.hp,
             incomingDamage: 0,
             bobPhase: 0,
-            // Boss 60fps 待機／蓄力／攻擊／回復流暢動畫狀態機
-            animState: 'idle', // 'idle' | 'windup' | 'attack' | 'recover'
+            animState: 'idle', // 'idle' | 'windup' | 'attack' | 'recover' | 'chant'
             animTimer: 0,
-            attackCooldown: 2.6,
+            attackCooldown: 2.4,
             hitFlash: 0,
+            hitSquash: 0,
             currentFrame: null,
             prevFrame: null,
             frameBlend: 1,
@@ -1645,40 +1737,48 @@ export class MagicCatGame {
             y: bossEntity.y,
             r: 18,
             maxR: 220,
-            color: eCfg.ringColor || '#d4ae62',
+            color: eCfg.ringColor || '#e6b65c',
             alpha: 0.9,
             lineWidth: 6
         });
     }
 
     _spawnEscortMinions(warden) {
-        const { x: cx, y: cy } = this.getCatAnchor();
-        const ang = Math.atan2(warden.y - cy, warden.x - cx);
+        const { y: catY } = this.getCatAnchor();
         const stage = this.getCurrentStage();
-        let prevVariantIdx = -1;
-        for (const side of [-1, 1]) {
-            const offsetAng = ang + side * 0.35;
-            const dist = Math.max(180, Math.hypot(warden.x - cx, warden.y - cy));
-            const mx = Math.max(40, Math.min(this.width - 40, cx + Math.cos(offsetAng) * dist));
-            const my = Math.max(40, Math.min(this.height - 40, cy + Math.sin(offsetAng) * dist));
-            const variant = this._pickRandomGhostVariant(prevVariantIdx);
-            prevVariantIdx = variant.index;
-            this._spawnBurst(mx, my, '#d46a6a', 12, false);
+        for (const offsetY of [-72, 22]) {
+            const mx = Math.max(this.width * 0.56, Math.min(this.width - 70, warden.x - 95));
+            const my = Math.max(120, Math.min(catY + 30, warden.y + offsetY));
+            const variant = this._pickRandomGhostVariant('wisp');
+            const meta = variant.meta;
+            this._spawnBurst(mx, my, '#e87a6b', 12, false);
             this.ghosts.push({
                 x: mx,
                 y: my,
-                radius: 32,
-                speed: stage.baseSpeed * 1.18 * variant.meta.speedMult,
-                baseSpeed: stage.baseSpeed * 1.18 * variant.meta.speedMult,
+                walkwayY: my,
+                archetypeId: 'wisp',
+                radius: meta.radius,
+                speed: stage.baseSpeed * 1.15 * meta.speedMult,
+                baseSpeed: stage.baseSpeed * 1.15 * meta.speedMult,
                 speedBoostTimer: 0,
                 isElite: false,
+                isBoss: false,
                 isSummon: true,
                 variantIndex: variant.index,
-                spriteSize: Math.round(variant.meta.size * 0.88),
-                bobSpeed: variant.meta.bobSpeed,
-                bobAmp: variant.meta.bobAmp,
-                glowColor: variant.meta.glowColor,
-                burstColor: variant.meta.burstColor,
+                spriteSize: Math.round(meta.size * 0.92),
+                bobSpeed: meta.bobSpeed,
+                bobAmp: meta.bobAmp,
+                weaveAmp: 0,
+                weaveSpeed: 0,
+                ultGain: 8,
+                points: 80,
+                glowColor: meta.auraColor,
+                burstColor: '#e87a6b',
+                seals: this._generateSealList(1),
+                sealIndex: 0,
+                sealPendingIndex: 0,
+                hitFlash: 0,
+                hitSquash: 0,
                 hp: 1,
                 maxHp: 1,
                 incomingDamage: 0,
@@ -1689,32 +1789,26 @@ export class MagicCatGame {
     }
 
     _onEliteDamaged(g) {
-        const { x: cx, y: cy } = this.getCatAnchor();
         if (g.isBoss) {
-            g.hitFlash = 0.28;
-            g.animState = 'attack';
-            g.animTimer = 0;
-            g.attackCooldown = 2.8 + Math.random() * 0.9;
+            g.hitFlash = 0.24;
+            g.hitSquash = 1.0;
+            // Refresh boss head-mounted seals after taking damage
+            const stage = this.getCurrentStage();
+            g.seals = this._generateSealList(stage.bossSealLength || 3);
+            g.sealIndex = 0;
+            g.sealPendingIndex = 0;
+            g.attackCooldown = Math.max(g.attackCooldown || 0, 1.5);
         }
-        if (g.mechanic === 'phase_dash') {
-            // 裂影幻靈：受擊時沿切線閃避橫移並短暫加速
-            const ang = Math.atan2(g.y - cy, g.x - cx);
-            const dir = Math.random() < 0.5 ? 1 : -1;
-            const tangAng = ang + dir * (Math.PI / 2);
+        if (g.mechanic === 'twin_volley') {
+            // Phantom Weaver dashes vertically with cyan afterimages when hit
+            g.afterimages = g.afterimages || [];
+            g.afterimages.push({ x: g.x, y: g.y, alpha: 0.72 });
+            if (g.afterimages.length > 5) g.afterimages.shift();
             this._spawnBurst(g.x, g.y, g.ringColor, 14, false);
-            g.x = Math.max(60, Math.min(this.width - 60, g.x + Math.cos(tangAng) * 110));
-            g.y = Math.max(60, Math.min(this.height - 60, g.y + Math.sin(tangAng) * 110));
-            g.speedBoostTimer = 1.8;
-            this._addFloatingText(g.x, g.y - 26, 'Phase dash', g.ringColor, 16);
-        } else if (g.mechanic === 'summon' && !g.summoned && g.hp <= 2) {
-            // 噬魂典獄長：半血時召喚 2 隻高速護衛幽靈
-            g.summoned = true;
-            g.speedBoostTimer = 1.6;
-            this._spawnEscortMinions(g);
-            this.shockwaves.push({ x: g.x, y: g.y, r: 16, maxR: 150, color: '#d46a6a', alpha: 0.85, lineWidth: 5 });
-            this._addFloatingText(g.x, g.y - 34, 'Soul summon', '#d46a6a', 17);
-        } else {
-            this._addFloatingText(g.x, g.y - 24, t('floatShieldBreak'), '#d4ae62', 16);
+            const targetY = g.y < this.height * 0.45 ? this.height * 0.62 : this.height * 0.36;
+            g.homeY = targetY;
+            g.y = targetY;
+            g.speedBoostTimer = 1.4;
         }
     }
 
@@ -1779,17 +1873,25 @@ export class MagicCatGame {
         }
 
         this.realTime += realDt;
-        const worldDt = realDt * this.timeScale;
+
+        // Hitstop impact freeze: pause world simulation for 40–65ms while keeping shake & FX alive
+        let worldDt = realDt * this.timeScale;
+        if (this.hitstopTimer > 0) {
+            this.hitstopTimer = Math.max(0, this.hitstopTimer - realDt);
+            worldDt = 0;
+        }
         this.worldTime += worldDt;
 
-        // 震動與受擊紅閃使用真實時間衰減
+        // Decay shake, flashes & gesture badge in real time
         this.screenShake = Math.max(0, this.screenShake - realDt * 42);
         this.damageFlash = Math.max(0, this.damageFlash - realDt * 2.4);
         this.catCastGlow = Math.max(0, this.catCastGlow - realDt * 1.4);
         this.catRecoil = Math.max(0, this.catRecoil - realDt * 5.5);
         this.shieldTimer = Math.max(0, this.shieldTimer - worldDt);
+        this.shieldCooldown = Math.max(0, this.shieldCooldown - worldDt);
         this.shieldFlash = Math.max(0, this.shieldFlash - realDt * 2.8);
         this.shieldWarningTimer = Math.max(0, this.shieldWarningTimer - realDt);
+        this.lastDetectedGestureTimer = Math.max(0, this.lastDetectedGestureTimer - realDt);
         this._updateCatAnimation(realDt);
         this.sealShake = Math.max(0, this.sealShake - realDt);
         this.sealCompleteFlash = Math.max(0, this.sealCompleteFlash - realDt);
@@ -1841,19 +1943,24 @@ export class MagicCatGame {
         const stage = this.getCurrentStage();
         const { x: cx, y: cy } = this.getCatAnchor();
 
-        // 階段 A：橫向捲軸自動推進狀態機 (ADVANCING <-> ENGAGED)
+        // Stage A: Smooth continuous scrolling (slows gently when engaged, stops only when enemy is very close)
         if (this.stagePhase === STAGE_PHASES.SCROLLING_STAGE) {
             const hasEngagedEnemy = this.ghosts.some((g) => !g.dead && g.x <= this.width + 24);
+            const hasCloseEnemy = this.ghosts.some((g) => !g.dead && g.x <= cx + 260);
             this.scrollState = hasEngagedEnemy ? 'ENGAGED' : 'ADVANCING';
 
-            const targetSpeed = this.scrollState === 'ADVANCING' ? SCROLL_MAX_SPEED : 0;
-            const blend = 1 - Math.exp(-(this.scrollState === 'ADVANCING' ? 5.5 : 8.5) * worldDt);
+            const targetSpeed = hasCloseEnemy
+                ? 0
+                : hasEngagedEnemy
+                    ? SCROLL_MAX_SPEED * 0.34
+                    : SCROLL_MAX_SPEED;
+            const blend = 1 - Math.exp(-(targetSpeed === SCROLL_MAX_SPEED ? 4.2 : 3.2) * worldDt);
             this.scrollSpeed += (targetSpeed - this.scrollSpeed) * blend;
             if (Math.abs(this.scrollSpeed) < 0.8 && targetSpeed === 0) {
                 this.scrollSpeed = 0;
             }
             this.scrollX += this.scrollSpeed * worldDt;
-            this.walkCycle += worldDt * (this.scrollSpeed / SCROLL_MAX_SPEED);
+            this.walkCycle += worldDt * Math.max(0, this.scrollSpeed / SCROLL_MAX_SPEED);
 
             // 僅在推進狀態且場上無存活波次時倒數生成下一組右側波次
             const anyAlive = this.ghosts.some((g) => !g.dead);
@@ -1891,10 +1998,12 @@ export class MagicCatGame {
 
         const catHitRadius = 58;
 
-        // 更新幽靈 / Boss 移動與流暢待機/攻擊動畫狀態機
+        // Update ghosts / Boss movement, hit flash/squash & animation state machine
         for (const g of this.ghosts) {
             if (g.dead) continue;
-            g.bobPhase += worldDt * (g.isBoss ? 2.6 : (g.bobSpeed || 4.5));
+            g.bobPhase += worldDt * (g.isBoss ? 2.4 : (g.bobSpeed || 4.5));
+            g.hitFlash = Math.max(0, (g.hitFlash || 0) - realDt);
+            g.hitSquash = Math.max(0, (g.hitSquash || 0) - realDt * 4.5);
             if (g.isBoss) {
                 this._updateBossAnimation(g, worldDt);
             }
@@ -1906,21 +2015,25 @@ export class MagicCatGame {
             }
 
             if (this.stagePhase === STAGE_PHASES.SCROLLING_STAGE) {
-                // 橫向推進模式：沿石磚走道由右向左逼近魔法貓
+                // Horizontal advance toward the cat, with optional vertical sine-wave weaving for Tricksters
                 g.x -= g.speed * worldDt;
-                const desiredY = g.x < cx + 220 ? cy : (g.walkwayY ?? cy);
-                g.y += (desiredY - g.y) * Math.min(1, worldDt * 2.6);
+                const weaveOffset = g.weaveAmp
+                    ? Math.sin(this.worldTime * (g.weaveSpeed || 2.6) + g.bobPhase) * g.weaveAmp
+                    : 0;
+                const desiredY = g.x < cx + 220 ? cy : ((g.walkwayY ?? cy) + weaveOffset);
+                g.y += (desiredY - g.y) * Math.min(1, worldDt * 3.0);
             } else if (g.isBoss) {
-                // Boss 遠距離戰鬥模式：穩定懸浮於競技場上方緩慢游移，不主動貼臉，改以遠程彈幕施壓
-                g.hoverPhase = (g.hoverPhase || 0) + worldDt * (g.animState === 'windup' ? 0.35 : 0.95);
-                const swayX = Math.min(210, this.width * 0.2);
-                const targetX = this.width * 0.5 + Math.sin(g.hoverPhase) * swayX;
-                const targetY = Math.max(150, Math.round(this.height * 0.27)) + Math.sin(g.hoverPhase * 1.7) * 16;
-                const followBlend = 1 - Math.exp(-3.2 * worldDt);
+                // Same-stage Boss arena: hovers smoothly on the RIGHT side facing the cat
+                g.hoverPhase = (g.hoverPhase || 0) + worldDt * (g.animState === 'windup' || g.animState === 'chant' ? 0.35 : 1.0);
+                const anchorX = g.homeX ?? Math.round(this.width * 0.76);
+                const anchorY = g.homeY ?? Math.round(this.height * 0.50);
+                const targetX = anchorX + Math.sin(g.hoverPhase * 0.75) * 34;
+                const targetY = Math.max(150, Math.min(this.height - 170, anchorY + Math.sin(g.hoverPhase * 1.35) * 26));
+                const followBlend = 1 - Math.exp(-3.4 * worldDt);
                 g.x += (targetX - g.x) * followBlend;
                 g.y += (targetY - g.y) * followBlend;
             } else {
-                // Boss 召喚出的護衛小幽靈仍會由外圍逼近魔法貓
+                // Boss-summoned wisp minions advance from the right toward the cat
                 const dx = cx - g.x;
                 const dy = cy - g.y;
                 const d = Math.hypot(dx, dy);
@@ -1977,36 +2090,83 @@ export class MagicCatGame {
             }
         }
 
-        // 更新魔法彈
+        // Update homing magic bolts fired at head-mounted seals
         for (let i = this.projectiles.length - 1; i >= 0; i--) {
             const p = this.projectiles[i];
             const t = p.target;
             p.trail.push({ x: p.x, y: p.y });
             if (p.trail.length > 9) p.trail.shift();
 
+            if (!t || t.dead) {
+                this.projectiles.splice(i, 1);
+                continue;
+            }
+
             const dx = t.x - p.x;
             const dy = t.y - p.y;
             const d = Math.hypot(dx, dy);
             const step = p.speed * worldDt;
 
-            if (d <= step + t.radius * 0.6 || t.dead) {
-                if (!t.dead) {
-                    t.hp = Math.max(0, t.hp - 1);
-                    t.incomingDamage = Math.max(0, t.incomingDamage - 1);
-                    if (t.hp <= 0) {
-                        this._killGhost(t, t.isElite ? (t.points || 260) : 100, true);
-                    } else {
-                        if (!t.isBoss) {
-                            this._knockbackGhost(t, t.mechanic === 'shield' ? 90 : 65);
+            if (d <= step + t.radius * 0.6) {
+                if (p.isChantHit && t.isBoss && t.chantActive) {
+                    t.chantIndex = (t.chantIndex ?? 0) + 1;
+                    t.hitFlash = 0.16;
+                    t.hitSquash = 0.7;
+                    this._spawnBurst(t.x, t.y, '#fb7185', 10, false);
+                    if (t.chantIndex >= t.chantSeals.length) {
+                        // Chant interrupted! Stun & damage Boss
+                        t.chantActive = false;
+                        t.chantSeals = [];
+                        t.chantIndex = 0;
+                        t.chantPendingIndex = 0;
+                        t.animState = 'recover';
+                        t.animTimer = 0;
+                        t.hp = Math.max(0, t.hp - 1);
+                        this.ultCharge = Math.min(100, this.ultCharge + 16);
+                        this.hitstopTimer = 0.065;
+                        this.screenShake = Math.max(this.screenShake, 12);
+                        this._addFloatingText(t.x, t.y - t.radius - 28, 'INTERRUPTED! -1 HP', '#fde047', 20);
+                        if (t.hp <= 0) {
+                            this._killGhost(t, t.points || 900, true);
                         } else {
-                            // 擊中 Boss 補充大招能量，讓玩家能兼顧開能量盾牌與累積大招
-                            this.ultCharge = Math.min(100, this.ultCharge + 12);
+                            this._onEliteDamaged(t);
                         }
-                        this._spawnBurst(t.x, t.y, t.ringColor || p.color, 12, false);
-                        this._onEliteDamaged(t);
                     }
-                    this._emitHud();
+                } else if (Array.isArray(t.seals) && t.seals.length > 0) {
+                    t.sealIndex = (t.sealIndex ?? 0) + 1;
+                    t.hitFlash = 0.18;
+                    t.hitSquash = 1.0;
+
+                    if (t.sealIndex >= t.seals.length) {
+                        if (t.isBoss) {
+                            t.hp = Math.max(0, t.hp - 1);
+                            this.ultCharge = Math.min(100, this.ultCharge + 14);
+                            this.hitstopTimer = 0.06;
+                            this.screenShake = Math.max(this.screenShake, 10);
+                            this._spawnBurst(t.x, t.y, t.ringColor || p.color, 18, false);
+                            if (t.hp <= 0) {
+                                this._killGhost(t, t.points || 520, true);
+                            } else {
+                                this._addFloatingText(t.x, t.y - t.radius - 22, '-1 HP', '#f6d57a', 20);
+                                this._onEliteDamaged(t);
+                            }
+                        } else {
+                            this.hitstopTimer = Math.max(this.hitstopTimer, 0.038);
+                            this.screenShake = Math.max(this.screenShake, 5);
+                            this._killGhost(t, t.points || 100, true);
+                        }
+                    } else {
+                        // Intermediate seal broken — snappy knockback + hit-flash
+                        this._knockbackGhost(t, 44);
+                        this._spawnBurst(t.x, t.y, p.color, 10, false);
+                    }
+                } else {
+                    t.hp = Math.max(0, t.hp - 1);
+                    if (t.hp <= 0) {
+                        this._killGhost(t, t.points || 100, true);
+                    }
                 }
+                this._emitHud();
                 this.projectiles.splice(i, 1);
             } else {
                 p.x += (dx / d) * step;
@@ -2024,22 +2184,22 @@ export class MagicCatGame {
         this._checkStageClear();
     }
 
-    _fireBossRangedAttack(boss) {
+    _fireBossRangedAttack(boss, customSpeedMult = 1.0) {
         const { x: cx, y: cy } = this.getCatAnchor();
         const stage = this.getCurrentStage();
-        const originX = boss.x;
-        const originY = boss.y + boss.radius * 0.35;
+        const originX = boss.x - boss.radius * 0.48;
+        const originY = boss.y + boss.radius * 0.1;
         const dx = cx - originX;
         const dy = cy - originY;
         const baseAng = Math.atan2(dy, dx);
-        const speed = 290 + stage.id * 22;
+        const speed = (310 + stage.id * 24) * customSpeedMult;
 
         const color = boss.eliteType === 'SOUL_WARDEN'
-            ? '#fb7185'
+            ? '#e87a6b'
             : boss.eliteType === 'PHANTOM_WEAVER'
-                ? '#6EE7F9'
-                : '#fde047';
-        const coreColor = '#FFFDF7';
+                ? '#7fd8e8'
+                : '#e6b65c';
+        const coreColor = '#fffaf0';
 
         this.bossProjectiles.push({
             x: originX,
@@ -2049,11 +2209,11 @@ export class MagicCatGame {
             radius: 17,
             color,
             coreColor,
+            reflected: false,
+            targetBoss: boss,
             spin: 0,
             trail: []
         });
-
-        this._addFloatingText(boss.x, boss.y - boss.radius - 16, '遠程施法！', color, 16);
     }
 
     _updateBossProjectiles(worldDt, cx, cy, catHitRadius) {
@@ -2065,21 +2225,80 @@ export class MagicCatGame {
 
             orb.x += orb.vx * worldDt;
             orb.y += orb.vy * worldDt;
-            orb.spin += worldDt * 7;
+            orb.spin += worldDt * (orb.reflected ? 14 : 7);
 
-            // 超出畫面則移除
+            // Remove if off-screen
             if (orb.x < -80 || orb.x > this.width + 80 || orb.y < -80 || orb.y > this.height + 80) {
                 this.bossProjectiles.splice(i, 1);
                 continue;
             }
 
+            // 0. Reflected parry bolt homing straight back into the Boss!
+            if (orb.reflected) {
+                const boss = orb.targetBoss || this.boss;
+                if (!boss || boss.dead) {
+                    this.bossProjectiles.splice(i, 1);
+                    continue;
+                }
+                const bx = boss.x - orb.x;
+                const by = boss.y - orb.y;
+                const bd = Math.hypot(bx, by);
+                if (bd <= boss.radius + orb.radius) {
+                    this.bossProjectiles.splice(i, 1);
+                    boss.hp = Math.max(0, boss.hp - 1);
+                    boss.hitFlash = 0.28;
+                    boss.hitSquash = 1.0;
+                    this.hitstopTimer = 0.065;
+                    this.screenShake = Math.max(this.screenShake, 14);
+                    this.ultCharge = Math.min(100, this.ultCharge + 18);
+                    this.score += 180;
+                    this.shockwaves.push({
+                        x: boss.x,
+                        y: boss.y,
+                        r: 18,
+                        maxR: 150,
+                        color: '#fde047',
+                        alpha: 0.95,
+                        lineWidth: 7
+                    });
+                    this._spawnBurst(boss.x, boss.y, '#fde047', 24, true);
+                    this._addFloatingText(boss.x, boss.y - boss.radius - 26, 'PARRY! -1 HP', '#fde047', 22);
+                    audioManager.playSlashSFX(this.combo + 3);
+                    if (boss.hp <= 0) {
+                        this._killGhost(boss, boss.points || 520, true);
+                    } else {
+                        this._onEliteDamaged(boss);
+                    }
+                    this._emitHud();
+                    continue;
+                }
+                const spd = 1150;
+                orb.vx = (bx / bd) * spd;
+                orb.vy = (by / bd) * spd;
+                continue;
+            }
+
             const dist = Math.hypot(cx - orb.x, cy - orb.y);
 
-            // 1. 若能量盾牌開啟中且彈幕觸及盾牌外圍 → 完美格擋！
+            // 1. Active Parry Shield reflects the orb straight back at the Boss!
             if (this.shieldTimer > 0 && dist <= shieldRadius + orb.radius) {
-                this.bossProjectiles.splice(i, 1);
+                const boss = orb.targetBoss || this.boss;
+                orb.reflected = true;
+                orb.color = '#fde047';
+                orb.coreColor = '#ffffff';
+                if (boss && !boss.dead) {
+                    const bx = boss.x - orb.x;
+                    const by = boss.y - orb.y;
+                    const bd = Math.hypot(bx, by) || 1;
+                    orb.vx = (bx / bd) * 1150;
+                    orb.vy = (by / bd) * 1150;
+                } else {
+                    orb.vx = -orb.vx * 2.2;
+                    orb.vy = -orb.vy * 2.2;
+                }
                 this.shieldFlash = 1.0;
-                this.screenShake = Math.max(this.screenShake, 7);
+                this.hitstopTimer = 0.04;
+                this.screenShake = Math.max(this.screenShake, 8);
                 this.score += 50;
                 if (this.score > this.bestScore) {
                     this.bestScore = this.score;
@@ -2095,13 +2314,13 @@ export class MagicCatGame {
                     lineWidth: 6
                 });
                 this._spawnBurst(orb.x, orb.y, '#6EE7F9', 20, true);
-                this._addFloatingText(cx, cy - 96, 'BLOCKED! +50', '#6EE7F9', 20);
-                audioManager.playSlashSFX(this.combo + 1);
+                this._addFloatingText(cx, cy - 96, 'DEFLECT!', '#6EE7F9', 20);
+                audioManager.playShieldSFX();
                 this._emitHud();
                 continue;
             }
 
-            // 2. 未開盾牌 → 命中魔法貓扣 1 血
+            // 2. Hit the cat (no shield)
             if (dist <= catHitRadius + orb.radius * 0.65) {
                 this.bossProjectiles.splice(i, 1);
                 this.hp = Math.max(0, this.hp - 1);
@@ -2141,75 +2360,120 @@ export class MagicCatGame {
     _updateBossAnimation(g, dt) {
         g.animTimer = (g.animTimer || 0) + dt;
         g.hitFlash = Math.max(0, (g.hitFlash || 0) - dt);
-        g.frameBlend = Math.min(1, (g.frameBlend ?? 1) + dt / 0.14);
+        g.frameBlend = 1;
 
-        // 更新殘影衰減
+        // Process staggered volley queue (Phantom Weaver twin-orb volley)
+        if (g.volleyQueue && g.volleyQueue.length > 0) {
+            for (let i = g.volleyQueue.length - 1; i >= 0; i--) {
+                g.volleyQueue[i].delay -= dt;
+                if (g.volleyQueue[i].delay <= 0) {
+                    const mult = g.volleyQueue[i].speedMult || 1.0;
+                    g.volleyQueue.splice(i, 1);
+                    if (this.stagePhase === STAGE_PHASES.BOSS_STAGE && this.state === GAME_STATES.PLAYING) {
+                        this._fireBossRangedAttack(g, mult);
+                    }
+                }
+            }
+        }
+
+        // Decay afterimages
         if (g.afterimages && g.afterimages.length > 0) {
             for (let i = g.afterimages.length - 1; i >= 0; i--) {
-                g.afterimages[i].alpha -= dt * 2.6;
+                g.afterimages[i].alpha -= dt * 2.4;
                 if (g.afterimages[i].alpha <= 0) g.afterimages.splice(i, 1);
             }
         }
 
-        // Boss 待機氛圍粒子（古金符文塵 / 冰青絲光 / 緋紅魂火）
+        // Boss ambient embers
         g.ambientParticleTimer = (g.ambientParticleTimer || 0) - dt;
         if (g.ambientParticleTimer <= 0) {
-            g.ambientParticleTimer = g.animState === 'windup' ? 0.05 : 0.13;
+            g.ambientParticleTimer = g.animState === 'windup' || g.animState === 'chant' ? 0.045 : 0.14;
             const ang = Math.random() * Math.PI * 2;
-            const dist = g.animState === 'windup' ? g.radius * 1.45 : g.radius * (0.65 + Math.random() * 0.6);
+            const dist = g.animState === 'windup' || g.animState === 'chant' ? g.radius * 1.45 : g.radius * (0.65 + Math.random() * 0.6);
             const px = g.x + Math.cos(ang) * dist;
             const py = g.y + Math.sin(ang) * dist;
             const pColor = g.eliteType === 'SOUL_WARDEN'
-                ? '#f87171'
+                ? '#e87a6b'
                 : g.eliteType === 'PHANTOM_WEAVER'
-                    ? '#6EE7F9'
-                    : '#fde047';
+                    ? '#7fd8e8'
+                    : '#e6b65c';
             this.worldParticles.push({
                 x: px,
                 y: py,
-                vx: g.animState === 'windup' ? -Math.cos(ang) * 110 : (Math.random() - 0.5) * 24,
-                vy: g.animState === 'windup' ? -Math.sin(ang) * 110 : -22 - Math.random() * 26,
-                size: g.animState === 'windup' ? 2.6 + Math.random() * 2.2 : 1.8 + Math.random() * 2.0,
+                vx: g.animState === 'windup' || g.animState === 'chant' ? -Math.cos(ang) * 115 : (Math.random() - 0.5) * 24,
+                vy: g.animState === 'windup' || g.animState === 'chant' ? -Math.sin(ang) * 115 : -22 - Math.random() * 24,
+                size: g.animState === 'windup' || g.animState === 'chant' ? 2.6 + Math.random() * 2.2 : 1.8 + Math.random() * 2.0,
                 color: pColor,
                 life: 0.45 + Math.random() * 0.35,
                 maxLife: 0.8
             });
         }
 
-        // 狀態機：idle -> windup (0.72s 蓄力預警) -> attack (發射遠程彈幕) -> recover (0.35s) -> idle
+        // State machine: idle -> windup (1.05s clear telegraph) / chant (Soul Warden) -> attack -> recover -> idle
         if (g.animState === 'idle') {
             g.attackCooldown = (g.attackCooldown ?? 2.4) - dt;
             if (g.attackCooldown <= 0) {
-                g.animState = 'windup';
-                g.animTimer = 0;
+                g.attackCount = (g.attackCount || 0) + 1;
+                if (g.mechanic === 'summon_chant' && g.attackCount % 2 === 0 && this.ghosts.filter((e) => !e.dead && !e.isBoss).length < 2) {
+                    g.animState = 'chant';
+                    g.animTimer = 0;
+                    g.chantActive = true;
+                    g.chantTimer = g.chantDuration || 3.8;
+                    g.chantSeals = this._generateSealList(3);
+                    g.chantIndex = 0;
+                    g.chantPendingIndex = 0;
+                    audioManager.playSealStepSFX(0);
+                } else {
+                    g.animState = 'windup';
+                    g.animTimer = 0;
+                    audioManager.playSealStepSFX(0);
+                }
             }
-        } else if (g.animState === 'windup') {
-            if (g.animTimer >= 0.72) {
+        } else if (g.animState === 'chant') {
+            g.chantTimer = (g.chantTimer ?? 3.8) - dt;
+            if (!g.chantActive) {
+                g.animState = 'recover';
+                g.animTimer = 0;
+            } else if (g.chantTimer <= 0) {
+                g.chantActive = false;
+                g.chantSeals = [];
+                g.chantIndex = 0;
+                g.chantPendingIndex = 0;
                 g.animState = 'attack';
                 g.animTimer = 0;
-                const fxColor = g.ringColor || '#d4ae62';
+                this._spawnEscortMinions(g);
+                this.shockwaves.push({ x: g.x, y: g.y, r: 18, maxR: 165, color: '#e87a6b', alpha: 0.9, lineWidth: 5 });
+            }
+        } else if (g.animState === 'windup') {
+            if (g.animTimer >= 1.05) {
+                g.animState = 'attack';
+                g.animTimer = 0;
+                const fxColor = g.ringColor || '#e6b65c';
                 this.shockwaves.push({
                     x: g.x,
                     y: g.y,
                     r: g.radius * 0.45,
-                    maxR: g.radius * 2.35,
+                    maxR: g.radius * 2.1,
                     color: fxColor,
-                    alpha: 0.82,
-                    lineWidth: 5
+                    alpha: 0.8,
+                    lineWidth: 4.5
                 });
                 this._spawnBurst(g.x, g.y, fxColor, 14, false);
                 if (this.stagePhase === STAGE_PHASES.BOSS_STAGE && this.state === GAME_STATES.PLAYING) {
-                    this._fireBossRangedAttack(g);
+                    if (g.mechanic === 'twin_volley') {
+                        // Phantom Weaver: 2 staggered orbs (both parriable in one shield window!)
+                        this._fireBossRangedAttack(g, 0.98);
+                        g.volleyQueue = g.volleyQueue || [];
+                        g.volleyQueue.push({ delay: 0.42, speedMult: 1.02 });
+                    } else if (g.mechanic === 'summon_chant') {
+                        this._fireBossRangedAttack(g, 1.12);
+                    } else {
+                        this._fireBossRangedAttack(g, 0.96);
+                    }
                 }
             }
         } else if (g.animState === 'attack') {
-            // 攻擊瞬間留下柔化殘影，讓揮擊／施法銜接極度順暢
-            if (Math.random() < dt * 16) {
-                g.afterimages = g.afterimages || [];
-                g.afterimages.push({ x: g.x, y: g.y, alpha: 0.42 });
-                if (g.afterimages.length > 5) g.afterimages.shift();
-            }
-            if (g.animTimer >= 0.48) {
+            if (g.animTimer >= 0.42) {
                 g.animState = 'recover';
                 g.animTimer = 0;
             }
@@ -2217,29 +2481,15 @@ export class MagicCatGame {
             if (g.animTimer >= 0.35) {
                 g.animState = 'idle';
                 g.animTimer = 0;
-                g.attackCooldown = 2.6 + Math.random() * 0.9;
+                g.attackCooldown = g.mechanic === 'twin_volley'
+                    ? 2.8 + Math.random() * 0.8
+                    : 2.5 + Math.random() * 0.9;
             }
         }
 
-        // 若有放置多幀 PNG，依狀態自動選幀並平滑交叉淡入淡出
         const animSet = this.assets.bossAnimSets?.[g.eliteType];
-        if (animSet) {
-            let nextFrame = null;
-            if (g.animState === 'windup') {
-                nextFrame = animSet.windup;
-            } else if (g.animState === 'attack') {
-                nextFrame = animSet.attack;
-            } else {
-                const idleArr = animSet.idle || [];
-                nextFrame = idleArr.length > 1
-                    ? idleArr[Math.floor(g.animTimer / 0.58) % idleArr.length]
-                    : (idleArr[0] || null);
-            }
-            if (nextFrame && nextFrame !== g.currentFrame) {
-                g.prevFrame = g.currentFrame;
-                g.currentFrame = nextFrame;
-                g.frameBlend = g.prevFrame ? 0 : 1;
-            }
+        if (animSet && animSet.idle?.[0]) {
+            g.currentFrame = animSet.idle[0];
         }
     }
 
@@ -2370,62 +2620,28 @@ export class MagicCatGame {
     }
 
     _renderBackground(ctx, w, h, cx, cy) {
-        if (this.isScrollingLayout()) {
-            this._renderScrollingBackground(ctx, w, h, cx, cy);
-            return;
-        }
+        this._renderScrollingBackground(ctx, w, h, cx, cy);
 
-        const bossImg = this.assets.bossBg || this.assets.bg;
-        if (bossImg) {
-            // Cover 模式繪製靜態圓形平台 Boss 競技場背景
-            const img = bossImg;
-            const imgRatio = img.width / img.height;
-            const canvasRatio = w / h;
-            let drawW = w;
-            let drawH = h;
-            let ox = 0;
-            let oy = 0;
-            if (canvasRatio > imgRatio) {
-                drawH = w / imgRatio;
-                oy = (h - drawH) / 2;
-            } else {
-                drawW = h * imgRatio;
-                ox = (w - drawW) / 2;
-            }
-            ctx.drawImage(img, ox, oy, drawW, drawH);
-            // 中景柔和壓暗層 + 星夜暗角，讓背景建築退後、前景魔法貓與法術更突出
-            ctx.fillStyle = 'rgba(11, 15, 29, 0.22)';
-            ctx.fillRect(0, 0, w, h);
-
+        // Same-stage Boss arena: deepen atmosphere smoothly inside the same corridor
+        if (!this.isScrollingLayout()) {
             const stage = this.getCurrentStage();
-            if (stage.tint) {
-                ctx.fillStyle = stage.tint;
-                ctx.fillRect(0, 0, w, h);
-            }
-            const scrim = ctx.createRadialGradient(cx, cy * 1.05, Math.min(w, h) * 0.18, cx, cy, Math.max(w, h) * 0.78);
-            scrim.addColorStop(0, 'rgba(11, 15, 29, 0.02)');
-            scrim.addColorStop(0.62, 'rgba(11, 15, 29, 0.22)');
-            scrim.addColorStop(1, 'rgba(8, 11, 22, 0.52)');
-            ctx.fillStyle = scrim;
+            ctx.fillStyle = stage.bossTint || 'rgba(20, 14, 28, 0.36)';
             ctx.fillRect(0, 0, w, h);
-            return;
-        }
 
-        // 程式化星夜魔法背景 Fallback
-        const grad = ctx.createRadialGradient(cx, cy, 40, cx, cy, Math.max(w, h) * 0.72);
-        grad.addColorStop(0, '#2a1f5c');
-        grad.addColorStop(0.55, '#17113a');
-        grad.addColorStop(1, '#0b0820');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
-
-        // 閃爍星點
-        for (const s of this.stars) {
-            const alpha = 0.28 + 0.55 * (0.5 + 0.5 * Math.sin(this.worldTime * s.speed + s.phase));
-            ctx.fillStyle = `rgba(255, 244, 184, ${alpha.toFixed(2)})`;
-            ctx.beginPath();
-            ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
-            ctx.fill();
+            const bossGlow = ctx.createRadialGradient(
+                w * 0.76,
+                h * 0.48,
+                30,
+                w * 0.76,
+                h * 0.48,
+                Math.max(w, h) * 0.55
+            );
+            const ember = stage.bossEmberColor || '#e6b65c';
+            bossGlow.addColorStop(0, `${ember}26`);
+            bossGlow.addColorStop(0.55, `${ember}0d`);
+            bossGlow.addColorStop(1, 'rgba(12, 8, 18, 0.42)');
+            ctx.fillStyle = bossGlow;
+            ctx.fillRect(0, 0, w, h);
         }
     }
 
@@ -2550,26 +2766,25 @@ export class MagicCatGame {
             : Math.cos(((progress - 0.5) / 0.5) * (Math.PI / 2));
 
         ctx.save();
-        ctx.fillStyle = `rgba(9, 12, 26, ${(fadeAlpha * 0.94).toFixed(3)})`;
+        ctx.fillStyle = `rgba(21, 17, 30, ${(fadeAlpha * 0.90).toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
 
-        // 無框 Cinzel 象牙白襯線橫幅：──◇ BOSS APPROACHING ◇──
         const bannerAlpha = Math.min(1, fadeAlpha * 1.25);
         if (bannerAlpha > 0.02) {
             const stage = this.getCurrentStage();
             ctx.globalAlpha = bannerAlpha;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.shadowColor = 'rgba(10, 14, 28, 0.95)';
-            ctx.shadowBlur = 18;
+            ctx.shadowColor = 'rgba(16, 11, 24, 0.85)';
+            ctx.shadowBlur = 16;
 
-            ctx.font = '600 32px "Cinzel", Georgia, serif';
-            ctx.fillStyle = '#F3EFE6';
-            ctx.fillText('──◇  BOSS APPROACHING  ◇──', w / 2, h * 0.46);
+            ctx.font = '600 38px "Fraunces", "Cormorant Garamond", Georgia, serif';
+            ctx.fillStyle = '#f6ecd7';
+            ctx.fillText(stage.elite ? stage.elite.name : 'Stage Boss', w / 2, h * 0.46);
 
-            ctx.font = '500 18px "Cormorant Garamond", Georgia, serif';
-            ctx.fillStyle = '#E2D9C3';
-            ctx.fillText(stage.elite ? stage.elite.name : 'Stage Boss', w / 2, h * 0.46 + 40);
+            ctx.font = 'italic 500 19px "Cormorant Garamond", Georgia, serif';
+            ctx.fillStyle = '#e6b65c';
+            ctx.fillText(`Guardian of ${stage.name}`, w / 2, h * 0.46 + 42);
         }
         ctx.restore();
     }
@@ -2635,8 +2850,8 @@ export class MagicCatGame {
 
         const cf = this.assets.catFrames || {};
         const baseCat = this.assets.cat || null;
-        const hasRunSheet = Array.isArray(cf.runSheet) && cf.runSheet.length >= 8;
-        const runSheetFps = 12.0;
+        const hasRunSheet = Array.isArray(cf.runSheet) && cf.runSheet.length >= 4;
+        const runSheetFps = 9.5;
         const isScrolling = this.isScrollingLayout();
         const walkFactor = isScrolling ? Math.min(1, this.scrollSpeed / SCROLL_MAX_SPEED) : 0;
 
@@ -2688,10 +2903,10 @@ export class MagicCatGame {
             nextPose = 'cast';
             nextFrame = cf.cast;
             nextFlip = false;
-            nextBlendDur = 0.05;
+            nextBlendDur = 0;
         } else if (isScrolling) {
             if (walkFactor > 0.08 && hasRunSheet) {
-                // 完整 8 格流暢跑步精靈表（著地→下壓→通過→騰空 左右腳交替，含披風與帽子律動）
+                // Crisp 4-frame Row 0 run cycle (zero cross-fade ghosting)
                 const idx = Math.floor(this.walkCycle * runSheetFps) % cf.runSheet.length;
                 nextPose = walkFactor > 0.35 ? 'run' : 'walk';
                 nextFrame = cf.runSheet[idx];
@@ -2724,18 +2939,18 @@ export class MagicCatGame {
                 nextPose = 'stand';
                 nextFrame = cf.stand;
                 nextFlip = false;
-                nextBlendDur = 0.06;
+                nextBlendDur = 0;
             }
         } else if (baseCat) {
             nextPose = 'idle';
             nextFrame = baseCat;
             nextFlip = false;
-            nextBlendDur = 0.1;
+            nextBlendDur = 0;
         } else if (cf.stand) {
             nextPose = 'stand';
             nextFrame = cf.stand;
             nextFlip = false;
-            nextBlendDur = 0.1;
+            nextBlendDur = 0;
         }
 
         anim.pose = nextPose;
@@ -2827,32 +3042,8 @@ export class MagicCatGame {
         const activeFrame = anim?.currentFrame || this.assets.cat;
         if (activeFrame) {
             const size = 164;
-            ctx.shadowColor = this.ultCharge >= 100
-                ? 'rgba(251, 191, 36, 0.42)'
-                : 'rgba(110, 231, 249, 0.35)';
-            ctx.shadowBlur = 12;
-
-            const drawCatFrame = (img, flipX, alpha) => {
-                if (!img || alpha <= 0.005) return;
-                ctx.save();
-                ctx.globalAlpha = alpha;
-                if (flipX) {
-                    ctx.scale(-1, 1);
-                }
-                ctx.drawImage(img, -size / 2, -size / 2, size, size);
-                ctx.restore();
-            };
-
-            const blend = anim ? anim.blend : 1;
-            const curFlip = anim?.currentFrame ? anim.currentFlip : isScrolling;
-            if (anim?.prevFrame && blend < 1) {
-                drawCatFrame(anim.prevFrame, anim.prevFlip, 1 - blend);
-                drawCatFrame(activeFrame, curFlip, blend);
-            } else {
-                drawCatFrame(activeFrame, curFlip, 1);
-            }
-
-            ctx.shadowBlur = 0;
+            // Crisp frame switch with zero cross-fade ghosting and no cheap uniform halo
+            ctx.drawImage(activeFrame, -size / 2, -size / 2, size, size);
             ctx.restore();
             return;
         }
@@ -3018,88 +3209,127 @@ export class MagicCatGame {
                 ? this.assets.bosses?.[g.eliteType]
                 : null;
 
+        // Clear windup telegraphing: converging arcane circle + pulsing target line toward the Cat
+        if (g.isBoss && g.animState === 'windup') {
+            const { x: catX, y: catY } = this.getCatAnchor();
+            const p = Math.min(1, (g.animTimer || 0) / 1.05);
+            const ease = 1 - Math.pow(1 - p, 2);
+            const originX = -g.radius * 0.48;
+            const originY = g.radius * 0.1;
+
+            ctx.save();
+            ctx.setLineDash([8, 8]);
+            ctx.strokeStyle = g.ringColor || '#e6b65c';
+            ctx.globalAlpha = 0.22 + 0.52 * ease;
+            ctx.lineWidth = 1.6 + ease * 1.4;
+            ctx.beginPath();
+            ctx.moveTo(originX, originY);
+            ctx.lineTo(catX - g.x, (catY - g.y) - bobY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Converging charge orb at the Boss's weapon/hand
+            const chargeR = Math.max(8, 52 * (1 - 0.72 * ease));
+            ctx.globalAlpha = 0.4 + 0.55 * ease;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.arc(originX, originY, chargeR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#fffaf0';
+            ctx.beginPath();
+            ctx.arc(originX, originY, 5 + 8 * ease, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Soul Warden interruptible summon chant ring
+        if (g.isBoss && g.chantActive) {
+            const ratio = Math.max(0, Math.min(1, (g.chantTimer ?? 0) / (g.chantDuration || 3.8)));
+            ctx.save();
+            ctx.strokeStyle = 'rgba(232, 122, 107, 0.30)';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(0, 0, g.radius + 42, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#fb7185';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, 0, g.radius + 42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        const drawSpriteWithFlash = (img, size, sx = 1, sy = 1, offsetX = 0, offsetY = 0, tilt = 0) => {
+            const sq = g.hitSquash || 0;
+            const finalSx = sx * (1 + sq * 0.16);
+            const finalSy = sy * (1 - sq * 0.14);
+
+            ctx.save();
+            ctx.translate(offsetX, offsetY);
+            ctx.rotate(tilt);
+            ctx.scale(finalSx, finalSy);
+            ctx.drawImage(img, -size / 2, -size / 2, size, size);
+
+            if (g.hitFlash > 0 && this._flashCanvas && this._flashCtx) {
+                const fc = this._flashCanvas;
+                const fctx = this._flashCtx;
+                if (fc.width !== size || fc.height !== size) {
+                    fc.width = size;
+                    fc.height = size;
+                }
+                fctx.clearRect(0, 0, size, size);
+                fctx.globalCompositeOperation = 'source-over';
+                fctx.drawImage(img, 0, 0, size, size);
+                fctx.globalCompositeOperation = 'source-atop';
+                fctx.fillStyle = '#fffaf0';
+                fctx.fillRect(0, 0, size, size);
+                fctx.globalCompositeOperation = 'source-over';
+
+                ctx.globalAlpha = Math.min(0.85, g.hitFlash * 5.2);
+                ctx.drawImage(fc, -size / 2, -size / 2, size, size);
+                ctx.globalAlpha = 1;
+            }
+            ctx.restore();
+        };
+
         if (bossSprite) {
             const baseSize = Math.round(g.isBoss ? g.radius * 3.45 : g.radius * 2.8);
-            // 60fps 程式化待機呼吸、蓄力壓縮回拉、攻擊彈性突進與回復緩動
             let sx = 1 + Math.sin(this.worldTime * 2.8 + g.bobPhase) * 0.028;
             let sy = 1 - Math.sin(this.worldTime * 2.8 + g.bobPhase) * 0.022;
             let tilt = Math.sin(this.worldTime * 1.7 + g.bobPhase) * 0.032;
             let offsetX = 0;
             let offsetY = 0;
-            let glowBoost = 0;
 
             if (g.isBoss) {
                 if (g.animState === 'windup') {
-                    const p = Math.min(1, (g.animTimer || 0) / 0.55);
+                    const p = Math.min(1, (g.animTimer || 0) / 1.05);
                     const ease = 1 - Math.pow(1 - p, 3);
-                    sx = 1 - 0.08 * ease;
-                    sy = 1 + 0.08 * ease;
-                    offsetY = -12 * ease;
-                    offsetX = Math.sin(this.realTime * 55) * 2.6 * ease;
-                    tilt = -0.05 * ease;
-                    glowBoost = 18 * ease;
-
-                    // 蓄力收縮魔法陣預告光環
-                    ctx.save();
-                    ctx.strokeStyle = g.ringColor || '#d4ae62';
-                    ctx.globalAlpha = 0.25 + 0.55 * ease;
-                    ctx.lineWidth = 2.4;
-                    ctx.beginPath();
-                    ctx.arc(0, offsetY, g.radius * (1.75 - 0.55 * ease), 0, Math.PI * 2);
-                    ctx.stroke();
-                    ctx.restore();
+                    sx = 1 - 0.07 * ease;
+                    sy = 1 + 0.07 * ease;
+                    offsetY = -10 * ease;
+                    offsetX = Math.sin(this.realTime * 48) * 2.2 * ease;
+                    tilt = -0.04 * ease;
                 } else if (g.animState === 'attack') {
-                    const p = Math.min(1, (g.animTimer || 0) / 0.48);
+                    const p = Math.min(1, (g.animTimer || 0) / 0.42);
                     const snap = Math.sin(p * Math.PI);
-                    sx = 1 + 0.12 * snap;
-                    sy = 1 - 0.08 * snap;
-                    offsetY = 18 * snap;
-                    tilt = 0.08 * snap;
-                    glowBoost = 24 * snap;
-
-                    // Boss 專屬攻擊視覺光弧（讓攻擊動作與待機之間極度清晰流暢）
-                    ctx.save();
-                    ctx.globalAlpha = 0.85 * snap;
-                    ctx.strokeStyle = g.ringColor || '#d4ae62';
-                    ctx.shadowColor = g.ringColor || '#d4ae62';
-                    ctx.shadowBlur = 18;
-                    if (g.eliteType === 'PHANTOM_WEAVER') {
-                        ctx.lineWidth = 3.5;
-                        ctx.beginPath();
-                        ctx.moveTo(-g.radius * 1.5, -g.radius * 0.6);
-                        ctx.quadraticCurveTo(0, g.radius * 0.9, g.radius * 1.5, -g.radius * 0.4);
-                        ctx.stroke();
-                        ctx.beginPath();
-                        ctx.moveTo(-g.radius * 1.4, g.radius * 0.5);
-                        ctx.quadraticCurveTo(0, -g.radius * 0.8, g.radius * 1.4, g.radius * 0.4);
-                        ctx.stroke();
-                    } else if (g.eliteType === 'SOUL_WARDEN') {
-                        ctx.lineWidth = 4.5;
-                        ctx.beginPath();
-                        ctx.arc(0, 10, g.radius * (1.05 + 0.55 * p), 0.15 * Math.PI, 0.85 * Math.PI);
-                        ctx.stroke();
-                    } else {
-                        ctx.lineWidth = 3.2;
-                        ctx.beginPath();
-                        ctx.arc(0, 6, g.radius * (1.1 + 0.4 * p), 0, Math.PI * 2);
-                        ctx.stroke();
-                    }
-                    ctx.restore();
+                    sx = 1 + 0.1 * snap;
+                    sy = 1 - 0.07 * snap;
+                    offsetX = -14 * snap;
+                    tilt = -0.06 * snap;
                 } else if (g.animState === 'recover') {
-                    const p = Math.min(1, (g.animTimer || 0) / 0.32);
+                    const p = Math.min(1, (g.animTimer || 0) / 0.35);
                     const rem = 1 - p;
-                    sx = 1 + 0.04 * rem;
-                    sy = 1 - 0.03 * rem;
-                    offsetY = 5 * rem;
-                    glowBoost = 8 * rem;
+                    sx = 1 + 0.03 * rem;
+                    sy = 1 - 0.02 * rem;
                 }
             }
 
-            // 繪製攻擊瞬間的柔和殘影
             if (g.isBoss && g.afterimages && g.afterimages.length > 0) {
                 for (const ai of g.afterimages) {
                     ctx.save();
-                    ctx.globalAlpha = Math.max(0, ai.alpha * 0.5);
+                    ctx.globalAlpha = Math.max(0, ai.alpha * 0.45);
                     ctx.drawImage(
                         bossSprite,
                         (ai.x - g.x) - baseSize / 2,
@@ -3111,46 +3341,13 @@ export class MagicCatGame {
                 }
             }
 
-            ctx.save();
-            ctx.translate(offsetX, offsetY);
-            ctx.rotate(tilt);
-            ctx.scale(sx, sy);
-
-            ctx.shadowColor = g.hitFlash > 0
-                ? 'rgba(255, 255, 255, 0.92)'
-                : g.eliteType === 'SOUL_WARDEN'
-                    ? 'rgba(212, 74, 74, 0.68)'
-                    : g.eliteType === 'PHANTOM_WEAVER'
-                        ? 'rgba(110, 210, 245, 0.62)'
-                        : 'rgba(212, 174, 98, 0.60)';
-            ctx.shadowBlur = (g.isBoss ? 22 : 14) + glowBoost + (g.hitFlash > 0 ? 16 : 0);
-
-            // 若有多幀 PNG 切換，執行 0.14s 平滑交叉淡入淡出，避免硬切
-            const blend = g.frameBlend ?? 1;
-            if (g.prevFrame && blend < 1) {
-                ctx.globalAlpha = 1 - blend;
-                ctx.drawImage(g.prevFrame, -baseSize / 2, -baseSize / 2, baseSize, baseSize);
-                ctx.globalAlpha = blend;
-            }
-            ctx.drawImage(bossSprite, -baseSize / 2, -baseSize / 2, baseSize, baseSize);
-            ctx.globalAlpha = 1;
-            ctx.shadowBlur = 0;
-            ctx.restore();
+            drawSpriteWithFlash(bossSprite, baseSize, sx, sy, offsetX, offsetY, tilt);
         } else if (this.assets.ghost || this.assets.ghostVariants?.some(Boolean)) {
             const ghostSprite = (g.variantIndex != null && this.assets.ghostVariants?.[g.variantIndex])
                 || this.assets.ghost
                 || this.assets.ghostVariants.find(Boolean);
-            const size = g.isBoss
-                ? Math.round(g.radius * 2.55)
-                : g.isElite
-                    ? Math.round(g.radius * 2.4)
-                    : (g.spriteSize || 98);
-            if (g.glowColor) {
-                ctx.shadowColor = g.glowColor;
-                ctx.shadowBlur = 12;
-            }
-            ctx.drawImage(ghostSprite, -size / 2, -size / 2, size, size);
-            ctx.shadowBlur = 0;
+            const size = g.spriteSize || 98;
+            drawSpriteWithFlash(ghostSprite, size, 1, 1, 0, 0, 0);
         } else {
             // 向量幽靈 Fallback
             const r = g.radius;
@@ -3227,76 +3424,62 @@ export class MagicCatGame {
             }
         }
 
-        // 橫向推進模式：在來襲敵人頭頂顯示清晰的浮動 Gesture QTE 指示符
-        if (
-            this.stagePhase === STAGE_PHASES.SCROLLING_STAGE &&
-            this.state === GAME_STATES.PLAYING &&
-            this.sealSequence.length > 0 &&
-            !g.isBoss
-        ) {
-            const indicatorY = -g.radius - 26;
-            if (isPrimaryTarget) {
-                const count = this.sealSequence.length;
-                const gap = 28;
-                const pillW = count * gap + 22;
-                const pillH = 28;
+        // Head-mounted multi-hit gesture seals on EVERY enemy & Boss (classic Magic Cat Academy feel!)
+        if (this.state === GAME_STATES.PLAYING) {
+            const activeSeals = (g.isBoss && g.chantActive && g.chantSeals?.length)
+                ? g.chantSeals
+                : g.seals;
+            const activeIdx = (g.isBoss && g.chantActive && g.chantSeals?.length)
+                ? (g.chantIndex ?? 0)
+                : (g.sealIndex ?? 0);
+            const isChant = Boolean(g.isBoss && g.chantActive && g.chantSeals?.length);
+
+            if (Array.isArray(activeSeals) && activeSeals.length > 0 && activeIdx < activeSeals.length) {
+                const remainingCount = activeSeals.length - activeIdx;
+                const gap = 30;
+                const pillW = remainingCount * gap + 18;
+                const pillH = 30;
+                const indicatorY = g.isBoss ? -g.radius - 42 : -g.radius - 26;
+
                 ctx.save();
-                ctx.fillStyle = 'rgba(12, 16, 32, 0.78)';
-                ctx.strokeStyle = 'rgba(226, 217, 195, 0.55)';
-                ctx.lineWidth = 1;
+                ctx.fillStyle = isChant ? 'rgba(66, 18, 28, 0.88)' : 'rgba(22, 16, 32, 0.84)';
+                ctx.strokeStyle = isChant ? '#fb7185' : 'rgba(230, 182, 92, 0.58)';
+                ctx.lineWidth = isChant ? 1.8 : 1.2;
                 ctx.beginPath();
-                ctx.roundRect(-pillW / 2, indicatorY - pillH / 2, pillW, pillH, 14);
+                ctx.roundRect(-pillW / 2, indicatorY - pillH / 2, pillW, pillH, 15);
                 ctx.fill();
                 ctx.stroke();
 
-                const firstX = -((count - 1) * gap) / 2;
-                for (let i = 0; i < count; i++) {
-                    const sx = firstX + i * gap;
-                    const isDone = i < this.sealProgress;
-                    const isCurr = i === this.sealProgress;
-                    if (isCurr) {
-                        ctx.fillStyle = 'rgba(110, 231, 249, 0.22)';
-                        ctx.strokeStyle = '#6EE7F9';
-                        ctx.lineWidth = 1.2;
+                const firstX = -((remainingCount - 1) * gap) / 2;
+                for (let k = 0; k < remainingCount; k++) {
+                    const sealId = activeSeals[activeIdx + k];
+                    const meta = GESTURES[sealId] || GESTURES.POINT;
+                    const sx = firstX + k * gap;
+                    const isLead = k === 0;
+                    const r = isLead ? 12 : 9.5;
+
+                    ctx.save();
+                    if (isLead) {
+                        const pulse = 1 + Math.sin(this.realTime * 8) * 0.06;
+                        ctx.fillStyle = isChant ? 'rgba(251, 113, 133, 0.28)' : 'rgba(230, 182, 92, 0.18)';
+                        ctx.strokeStyle = isChant ? '#fb7185' : meta.color;
+                        ctx.lineWidth = 1.8;
                         ctx.beginPath();
-                        ctx.arc(sx, indicatorY, 11, 0, Math.PI * 2);
+                        ctx.arc(sx, indicatorY, r * pulse, 0, Math.PI * 2);
                         ctx.fill();
                         ctx.stroke();
                     }
-                    if (isDone) {
-                        ctx.strokeStyle = '#FBBF24';
-                        ctx.lineWidth = 1.8;
-                        ctx.lineCap = 'round';
-                        ctx.lineJoin = 'round';
-                        ctx.beginPath();
-                        ctx.moveTo(sx - 4, indicatorY + 0.5);
-                        ctx.lineTo(sx - 1, indicatorY + 3.8);
-                        ctx.lineTo(sx + 4.5, indicatorY - 3.2);
-                        ctx.stroke();
-                    } else {
-                        ctx.globalAlpha = isCurr ? 1 : 0.62;
-                        this._drawGestureSymbol(
-                            ctx,
-                            this.sealSequence[i],
-                            sx,
-                            indicatorY,
-                            isCurr ? 7.8 : 6.4,
-                            isCurr ? '#F3EFE6' : '#E2D9C3'
-                        );
-                        ctx.globalAlpha = 1;
-                    }
+                    ctx.globalAlpha = isLead ? 1 : 0.65;
+                    this._drawGestureSymbol(
+                        ctx,
+                        sealId,
+                        sx,
+                        indicatorY,
+                        isLead ? 8.2 : 6.4,
+                        isLead ? '#fffaf0' : '#e6d8bd'
+                    );
+                    ctx.restore();
                 }
-                ctx.restore();
-            } else {
-                // 待鎖定的後方來襲敵人顯示精簡銀金菱形標記
-                ctx.save();
-                ctx.translate(0, indicatorY);
-                ctx.rotate(Math.PI / 4);
-                ctx.fillStyle = 'rgba(12, 16, 32, 0.65)';
-                ctx.strokeStyle = 'rgba(226, 217, 195, 0.52)';
-                ctx.lineWidth = 1.1;
-                ctx.fillRect(-4, -4, 8, 8);
-                ctx.strokeRect(-4, -4, 8, 8);
                 ctx.restore();
             }
         }
@@ -3306,207 +3489,52 @@ export class MagicCatGame {
 
     // 繪製「雙細線繪本符文結印列」(Double-Hairline Magical Rune Bar)
     // BOSS_STAGE 位於中央魔法貓腳下；SCROLLING_STAGE 停靠於左中石道魔法貓腳下，永不遮擋右側來襲敵人
+    // Minimal storybook status bar below the cat (last gesture badge + Boss Parry Shield cooldown)
     _renderSpellSealBar(ctx, cx, cy) {
-        if (!this.sealSequence || this.sealSequence.length === 0) return;
-
-        const count = this.sealSequence.length;
-        const slotGap = 60;
-        const barW = count * slotGap + 84;
-        const barH = 62;
-        const halfW = barW / 2;
-        const shakeX = this.sealShake > 0 ? Math.sin(this.realTime * 58) * 10 * (this.sealShake / 0.36) : 0;
-        const dockedX = this.isScrollingLayout()
-            ? Math.max(halfW + 24, cx)
-            : cx;
-        const baseX = dockedX + shakeX;
-        const baseY = Math.min(this.height - 46, cy + 114);
-        const topY = baseY - barH / 2;
-        const botY = baseY + barH / 2;
+        const baseX = Math.max(110, cx);
+        const baseY = Math.min(this.height - 34, cy + 96);
 
         ctx.save();
-
-        // 1. 深夜藍橢圓徑向漸層底光（平滑淡出至透明，完全移除厚重圓角方塊）
-        ctx.save();
-        ctx.translate(baseX, baseY);
-        ctx.scale(1, barH / barW);
-        const bgGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, halfW * 1.12);
-        if (this.sealShake > 0) {
-            bgGrad.addColorStop(0, 'rgba(92, 22, 42, 0.82)');
-            bgGrad.addColorStop(0.55, 'rgba(56, 16, 34, 0.42)');
-            bgGrad.addColorStop(1, 'rgba(16, 22, 42, 0)');
-        } else {
-            bgGrad.addColorStop(0, 'rgba(16, 22, 42, 0.82)');
-            bgGrad.addColorStop(0.55, 'rgba(16, 22, 42, 0.45)');
-            bgGrad.addColorStop(1, 'rgba(16, 22, 42, 0)');
-        }
-        ctx.fillStyle = bgGrad;
-        ctx.beginPath();
-        ctx.arc(0, 0, halfW * 1.12, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // 2. 上下古銀金細線（中央較亮、兩端向菱形端點漸柔）
-        const lineColor = this.sealShake > 0
-            ? 'rgba(251, 113, 133, 0.72)'
-            : this.sealCompleteFlash > 0
-                ? 'rgba(251, 191, 36, 0.88)'
-                : 'rgba(226, 217, 195, 0.5)';
-
-        const drawOrnamentHairline = (y) => {
-            const grad = ctx.createLinearGradient(baseX - halfW, y, baseX + halfW, y);
-            grad.addColorStop(0, 'rgba(226, 217, 195, 0.18)');
-            grad.addColorStop(0.18, lineColor);
-            grad.addColorStop(0.5, this.sealCompleteFlash > 0 ? '#FBBF24' : 'rgba(226, 217, 195, 0.68)');
-            grad.addColorStop(0.82, lineColor);
-            grad.addColorStop(1, 'rgba(226, 217, 195, 0.18)');
-
+        // Compact recent-gesture confirmation pill
+        if (this.lastDetectedGesture && this.lastDetectedGestureTimer > 0) {
+            const meta = GESTURES[this.lastDetectedGesture] || GESTURES.POINT;
+            const alpha = Math.min(1, this.lastDetectedGestureTimer * 2.2);
             ctx.save();
-            ctx.strokeStyle = grad;
-            ctx.lineWidth = 1;
-            ctx.shadowColor = this.sealCompleteFlash > 0 ? 'rgba(251, 191, 36, 0.65)' : 'rgba(110, 231, 249, 0.25)';
-            ctx.shadowBlur = 10;
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = 'rgba(22, 16, 32, 0.80)';
+            ctx.strokeStyle = meta.color;
+            ctx.lineWidth = 1.4;
             ctx.beginPath();
-            ctx.moveTo(baseX - halfW + 8, y);
-            ctx.lineTo(baseX + halfW - 8, y);
-            ctx.stroke();
-
-            // 左右空心菱形端點 (◇)
-            const drawDiamondCap = (dx, dy) => {
-                ctx.save();
-                ctx.translate(dx, dy);
-                ctx.rotate(Math.PI / 4);
-                ctx.strokeStyle = this.sealCompleteFlash > 0 ? '#FBBF24' : 'rgba(226, 217, 195, 0.65)';
-                ctx.lineWidth = 1;
-                ctx.strokeRect(-2.6, -2.6, 5.2, 5.2);
-                ctx.restore();
-            };
-            drawDiamondCap(baseX - halfW + 4, y);
-            drawDiamondCap(baseX + halfW - 4, y);
-            ctx.restore();
-        };
-
-        drawOrnamentHairline(topY);
-        drawOrnamentHairline(botY);
-
-        // 3. 槽位間細連線
-        const firstSlotX = baseX - ((count - 1) * slotGap) / 2;
-        for (let i = 0; i < count - 1; i++) {
-            const lx1 = firstSlotX + i * slotGap + 21;
-            const lx2 = firstSlotX + (i + 1) * slotGap - 21;
-            const completedLink = i < this.sealProgress;
-            ctx.strokeStyle = completedLink ? 'rgba(251, 191, 36, 0.85)' : 'rgba(226, 217, 195, 0.28)';
-            ctx.lineWidth = completedLink ? 1.8 : 1.1;
-            ctx.beginPath();
-            ctx.moveTo(lx1, baseY);
-            ctx.lineTo(lx2, baseY);
-            ctx.stroke();
-        }
-
-        // 4. 各手勢符文槽位（當前目標：冰藍發光光環 #6EE7F9；待結印：古銀金 #E2D9C3；已完成：暖金 #FBBF24）
-        for (let i = 0; i < count; i++) {
-            const gid = this.sealSequence[i];
-            const sx = firstSlotX + i * slotGap;
-            const sy = baseY;
-            const isDone = i < this.sealProgress;
-            const isCurrent = i === this.sealProgress;
-            const pulse = isCurrent ? 1 + Math.sin(this.realTime * 7) * 0.05 : 1;
-            const radius = (isCurrent ? 20 : 16.5) * pulse;
-
-            ctx.save();
-            // 圓環內底
-            if (isCurrent) {
-                const innerGrad = ctx.createRadialGradient(sx, sy, 2, sx, sy, radius);
-                innerGrad.addColorStop(0, 'rgba(110, 231, 249, 0.28)');
-                innerGrad.addColorStop(0.65, 'rgba(16, 28, 54, 0.88)');
-                innerGrad.addColorStop(1, 'rgba(110, 231, 249, 0.22)');
-                ctx.fillStyle = innerGrad;
-            } else if (isDone) {
-                ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
-            } else {
-                ctx.fillStyle = 'rgba(16, 22, 42, 0.62)';
-            }
-
-            ctx.beginPath();
-            ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+            ctx.roundRect(baseX - 64, baseY - 16, 128, 32, 16);
             ctx.fill();
-
-            // 圓環外框與光暈
-            ctx.strokeStyle = isDone
-                ? 'rgba(251, 191, 36, 0.85)'
-                : isCurrent
-                    ? '#6EE7F9'
-                    : 'rgba(226, 217, 195, 0.45)';
-            ctx.lineWidth = isCurrent ? 1.6 : 1.15;
-            if (isCurrent) {
-                ctx.shadowColor = 'rgba(110, 231, 249, 0.75)';
-                ctx.shadowBlur = 14;
-            } else if (isDone) {
-                ctx.shadowColor = 'rgba(251, 191, 36, 0.55)';
-                ctx.shadowBlur = 8;
-            }
-            ctx.beginPath();
-            ctx.arc(sx, sy, radius, 0, Math.PI * 2);
             ctx.stroke();
-            ctx.shadowBlur = 0;
 
-            // 手勢向量圖示或完成勾勾
-            if (isDone) {
-                ctx.strokeStyle = '#FBBF24';
-                ctx.lineWidth = 2.2;
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
-                ctx.beginPath();
-                ctx.moveTo(sx - 5.5, sy + 1);
-                ctx.lineTo(sx - 1.2, sy + 5.5);
-                ctx.lineTo(sx + 6.5, sy - 4.5);
-                ctx.stroke();
-            } else {
-                ctx.globalAlpha = isCurrent ? 1 : 0.62;
-                this._drawGestureSymbol(
-                    ctx,
-                    gid,
-                    sx,
-                    sy,
-                    isCurrent ? 11 : 8.8,
-                    isCurrent ? '#F3EFE6' : '#E2D9C3'
-                );
-                ctx.globalAlpha = 1;
-            }
+            this._drawGestureSymbol(ctx, this.lastDetectedGesture, baseX - 38, baseY, 8.5, '#fffaf0');
+            ctx.font = '600 12px "Instrument Sans", sans-serif';
+            ctx.fillStyle = '#f6ecd7';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(meta.label, baseX - 20, baseY + 0.5);
             ctx.restore();
         }
 
-        // Boss 戰專屬：在結印列下方提示「握拳 [3] 消耗 20% 能量開盾」
+        // Boss stage: clean cooldown-based Parry Shield indicator
         if (this.stagePhase === STAGE_PHASES.BOSS_STAGE) {
-            const hasIncoming = this.bossProjectiles.length > 0 || this.boss?.animState === 'windup';
-            const canShield = this.ultCharge >= BOSS_SHIELD_COST;
-            const hintY = Math.min(this.height - 14, botY + 19);
-            ctx.save();
-            ctx.font = '600 12px "Noto Sans TC", "Cinzel", sans-serif';
+            const shieldY = Math.min(this.height - 14, baseY + 30);
+            ctx.font = '600 12px "Instrument Sans", sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             if (this.shieldTimer > 0) {
-                ctx.fillStyle = '#6EE7F9';
-                ctx.shadowColor = 'rgba(110, 231, 249, 0.75)';
-                ctx.shadowBlur = 10;
-                ctx.fillText(`能量盾牌啟動中 (${this.shieldTimer.toFixed(1)}s)`, baseX, hintY);
-            } else if (hasIncoming && canShield) {
-                const blink = 0.72 + Math.sin(this.realTime * 14) * 0.28;
-                ctx.globalAlpha = blink;
-                ctx.fillStyle = '#6EE7F9';
-                ctx.shadowColor = 'rgba(110, 231, 249, 0.8)';
-                ctx.shadowBlur = 12;
-                ctx.fillText(`⚡ 雙手握拳開啟能量盾牌 (-${BOSS_SHIELD_COST}% 能量)`, baseX, hintY);
+                ctx.fillStyle = '#7fd8e8';
+                ctx.fillText(`Parry Shield Active (${this.shieldTimer.toFixed(1)}s)`, baseX, shieldY);
+            } else if (this.shieldCooldown > 0) {
+                ctx.fillStyle = 'rgba(230, 216, 189, 0.65)';
+                ctx.fillText(`Shield Recharging (${this.shieldCooldown.toFixed(1)}s)`, baseX, shieldY);
             } else {
-                ctx.fillStyle = canShield ? 'rgba(226, 217, 195, 0.78)' : 'rgba(251, 113, 133, 0.75)';
-                ctx.fillText(
-                    canShield
-                        ? `雙手握拳消耗 ${BOSS_SHIELD_COST}% 能量開盾防禦`
-                        : `能量盾牌需 ${BOSS_SHIELD_COST}% 能量（目前 ${Math.round(this.ultCharge)}%）`,
-                    baseX,
-                    hintY
-                );
+                const hasIncoming = this.bossProjectiles.some((o) => !o.reflected) || this.boss?.animState === 'windup';
+                ctx.fillStyle = hasIncoming ? '#fde047' : 'rgba(246, 236, 215, 0.85)';
+                ctx.fillText('Both Fists / Space · Parry Shield Ready', baseX, shieldY);
             }
-            ctx.restore();
         }
 
         ctx.restore();
@@ -4029,7 +4057,7 @@ export class MagicCatGame {
             const alpha = Math.max(0, ft.life / ft.maxLife);
             ctx.save();
             ctx.globalAlpha = alpha;
-            ctx.font = `900 ${ft.size}px "Cinzel Decorative", "Noto Serif TC", Georgia, serif`;
+            ctx.font = `700 ${ft.size}px "Fraunces", "Cormorant Garamond", Georgia, serif`;
             ctx.textAlign = 'center';
             ctx.lineWidth = 3.5;
             ctx.strokeStyle = 'rgba(16, 10, 40, 0.9)';
